@@ -1,0 +1,69 @@
+@using BookStore.Models.Data;
+@model News
+
+@{
+    ViewData["Title"] = Model.Title;
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var related = ViewBag.RelatedNews as List<News> ?? new List<News>();
+}
+
+<div class="container-fluid pt-4 pb-5">
+    <div class="row px-xl-5">
+        <div class="col-lg-8 mb-4">
+            <div class="card border-0 shadow-sm p-4">
+                <nav aria-label="breadcrumb" class="mb-3">
+                    <ol class="breadcrumb bg-transparent p-0 mb-0">
+                        <li class="breadcrumb-item"><a href="/home">Trang chủ</a></li>
+                        <li class="breadcrumb-item"><a href="/home/news">Tin tức</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">Chi tiết</li>
+                    </ol>
+                </nav>
+
+                <h2 class="font-weight-semi-bold mb-2">@Model.Title</h2>
+                <div class="text-muted small mb-3">
+                    <i class="far fa-calendar-alt mr-1"></i> Đăng ngày @Model.CreatedDate.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(Model.NewsImage))
+                {
+                    <div class="mb-4 text-center">
+                        <img src="~/uploads/@Model.NewsImage" alt="@Model.Title" class="img-fluid rounded" style="max-height: 380px; object-fit: cover;" />
+                    </div>
+                }
+
+                <p class="lead font-weight-normal text-dark mb-3">@Model.Summary</p>
+                <hr />
+                <div class="news-content" style="white-space: pre-line; line-height: 1.8;">@Model.Content</div>
+
+                <div class="mt-4 pt-3 border-top">
+                    <a href="/home/news" class="btn btn-outline-primary btn-sm">
+                        <i class="fas fa-arrow-left mr-1"></i> Quay lại danh sách tin tức
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm p-3">
+                <h5 class="font-weight-semi-bold border-bottom pb-2 mb-3">Tin tức khác</h5>
+                @if (related.Any())
+                {
+                    foreach (var item in related)
+                    {
+                        <div class="d-flex mb-3 pb-3 border-bottom">
+                            <img src="~/uploads/@item.NewsImage" alt="@item.Title" class="rounded mr-3" style="width: 75px; height: 60px; object-fit: cover;" />
+                            <div>
+                                <a href="/home/newsdetail/@item.Id" class="text-dark font-weight-semi-bold d-block text-decoration-none">@item.Title</a>
+                                <small class="text-muted">@item.CreatedDate.ToLocalTime().ToString("dd/MM/yyyy")</small>
+                            </div>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <p class="text-muted small mb-0">Chưa có bài viết liên quan.</p>
+                }
+            </div>
+        </div>
+    </div>
+</div>

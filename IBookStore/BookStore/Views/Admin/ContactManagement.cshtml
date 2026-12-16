@@ -1,0 +1,145 @@
+@using BookStore.Constant;
+@using BookStore.Models.Data;
+@using BookStore.Models.Model;
+@using X.PagedList.Mvc.Core;
+@model PagingModel<Contact>
+
+@{
+    ViewData["Title"] = "Quản lý liên hệ";
+    ViewData["HeaderTitle"] = "QUẢN LÝ LIÊN HỆ KHÁCH HÀNG";
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+    ViewBag.Menu = 11;
+}
+
+@if (ViewBag.ToastType != null && ViewBag.ToastType != Constants.None)
+{
+    <div class="alert @(ViewBag.ToastType == Constants.Success ? "alert-success" : "alert-danger") alert-dismissible fade show" role="alert">
+        @ViewBag.ToastMessage
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="card">
+    <div class="table-responsive text-nowrap">
+        <table class="table table-hover">
+            <thead>
+                <tr>
+                    <th>Họ và tên</th>
+                    <th>Email</th>
+                    <th>Số điện thoại</th>
+                    <th>Nội dung</th>
+                    <th>Ngày gửi</th>
+                    <th class="action">Hành động</th>
+                </tr>
+            </thead>
+            <tbody class="table-border-bottom-0">
+                @if (Model.DataPaging != null && Model.DataPaging.Any())
+                {
+                    foreach (var item in Model.DataPaging)
+                    {
+                        <tr>
+                            <td><strong>@item.Name</strong></td>
+                            <td>@item.Email</td>
+                            <td>@(string.IsNullOrWhiteSpace(item.DienThoai) ? "-" : item.DienThoai)</td>
+                            <td style="max-width: 320px; white-space: normal;">@item.Comment</td>
+                            <td>@item.CreatedDate.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                            <td class="action">
+                                <div class="d-flex h-100">
+                                    <a class="h-100 w-px-30" style="cursor:pointer;"
+                                       onclick="viewContact(this)"
+                                       data-name="@item.Name"
+                                       data-email="@item.Email"
+                                       data-phone="@item.DienThoai"
+                                       data-comment="@item.Comment"
+                                       data-date="@item.CreatedDate.ToLocalTime().ToString("dd/MM/yyyy HH:mm")"
+                                       title="Xem chi tiết">
+                                        <i class="bx bx-show me-1"></i>
+                                    </a>
+                                    <a class="h-100 w-px-30" style="cursor:pointer;" onclick="deleteContact(@item.Id)" title="Xóa">
+                                        <i class="bx bx-trash me-1"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr class="empty-table">
+                        <td colspan="6">
+                            <div class="ctn-empty-table w-100 my-5 text-center">
+                                <img src="~/img/empty_data_icon.png" class="w-px-100" />
+                                <div>Chưa có liên hệ nào từ khách hàng</div>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="d-flex justify-content-between align-items-center p-3">
+        <div>Tổng số: <strong>@Model.TotalRecord</strong> liên hệ</div>
+        @if (Model.DataPaging != null && Model.DataPaging.PageCount > 1)
+        {
+            @Html.PagedListPager(Model.DataPaging, page => Url.Action("ContactManagement", new { pageIndex = page }),
+                new PagedListRenderOptions
+                {
+                    LiElementClasses = new[] { "page-item" },
+                    PageClasses = new[] { "page-link" }
+                })
+        }
+    </div>
+</div>
+
+<!-- Modal Xem chi tiết Liên hệ -->
+<div class="modal fade" id="contactDetailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Chi tiết liên hệ khách hàng</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-2"><strong>Họ tên:</strong> <span id="cdName"></span></p>
+                <p class="mb-2"><strong>Email:</strong> <span id="cdEmail"></span></p>
+                <p class="mb-2"><strong>Số điện thoại:</strong> <span id="cdPhone"></span></p>
+                <p class="mb-2"><strong>Thời gian gửi:</strong> <span id="cdDate"></span></p>
+                <hr />
+                <p class="mb-1"><strong>Nội dung:</strong></p>
+                <div class="p-3 bg-light rounded" id="cdComment" style="white-space: pre-line;"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section scripts {
+    <script>
+        function viewContact(el) {
+            $('#cdName').text($(el).data('name') || '');
+            $('#cdEmail').text($(el).data('email') || '');
+            $('#cdPhone').text($(el).data('phone') || '-');
+            $('#cdDate').text($(el).data('date') || '');
+            $('#cdComment').text($(el).data('comment') || '');
+            const modal = new bootstrap.Modal(document.getElementById('contactDetailModal'));
+            modal.show();
+        }
+
+        function deleteContact(id) {
+            if (confirm('Bạn có chắc muốn xóa liên hệ này không?')) {
+                $.ajax({
+                    url: '/admin/deletecontact?id=' + id,
+                    type: 'DELETE',
+                    success: function (data) {
+                        window.location.href = data.redirectToUrl || '/admin/contactmanagement';
+                    },
+                    error: function () {
+                        alert('Có lỗi xảy ra khi xóa liên hệ.');
+                    }
+                });
+            }
+        }
+    </script>
+}

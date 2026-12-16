@@ -2,19 +2,8 @@
 # SCRIPT CAP NHAT CAU HINH MONGOD.CFG BAT REPLICA SET (rs0)
 # ==============================================================================
 
-$cfgPaths = @(
-    "C:\Program Files\MongoDB\Server\9.0\bin\mongod.cfg",
-    "C:\Program Files\MongoDB\Server\8.0\bin\mongod.cfg",
-    "C:\Program Files\MongoDB\Server\7.0\bin\mongod.cfg"
-)
-
-$targetPath = $null
-foreach ($p in $cfgPaths) {
-    if (Test-Path $p) {
-        $targetPath = $p
-        break
-    }
-}
+$found = Get-ChildItem -Path "C:\Program Files\MongoDB\Server\*\bin\mongod.cfg" -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -First 1
+$targetPath = if ($found) { $found.FullName } else { $null }
 
 if (-not $targetPath) {
     Write-Host "[LOI] Khong tim thay file mongod.cfg!" -ForegroundColor Red

@@ -9,11 +9,15 @@ import uuid
 import socket
 import mysql.connector
 
-PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-if PROJECT_ROOT not in sys.path:
-    sys.path.insert(0, PROJECT_ROOT)
+class _MySqlSettings:
+    MYSQL_HOST = os.getenv("MYSQL_HOST", "127.0.0.1")
+    MYSQL_PORT = int(os.getenv("MYSQL_PORT", "3306"))
+    MYSQL_USER = os.getenv("MYSQL_USER", "root")
+    MYSQL_PASSWORD = os.getenv("MYSQL_PASSWORD", r"Abc@123456")
+    MYSQL_DATABASE = os.getenv("MYSQL_DATABASE", "ecommerce_db")
 
-from backend.core.config import settings
+
+settings = _MySqlSettings()
 
 
 def get_mysql_conn(host=None, port=3306, user=None, password=None, database=None):
@@ -86,6 +90,11 @@ def ensure_replication_user(cur):
     )
     cur.execute("FLUSH PRIVILEGES;")
     cur.execute("SET SQL_LOG_BIN=1;")
+    try:
+        cur.execute("INSTALL PLUGIN clone SONAME 'mysql_clone.dll';")
+    except Exception:
+        pass
+    cur.execute("SET GLOBAL group_replication_recovery_get_public_key=ON;")
     cur.execute(
         "CHANGE REPLICATION SOURCE TO SOURCE_USER='repl', SOURCE_PASSWORD='Abc@123456' "
         "FOR CHANNEL 'group_replication_recovery';"

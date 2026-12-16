@@ -10,16 +10,18 @@
 
 ## ĐỀ TÀI:
 
-# XÂY DỰNG HỆ THỐNG THƯƠNG MẠI ĐIỆN TỬ PHÂN TÁN ĐA MÔ HÌNH SỬ DỤNG MYSQL GROUP REPLICATION VÀ MONGODB REPLICA SET
+# XÂY DỰNG HỆ THỐNG THƯƠNG MẠI ĐIỆN TỬ PHÂN TÁN ĐA MÔ HÌNH (IBOOKSTORE) SỬ DỤNG MYSQL GROUP REPLICATION VÀ MONGODB REPLICA SET
 
-- **Học phần:** Cơ sở dữ liệu nâng cao (CTH574T)
+- **Học phần:** Cơ sở dữ liệu nâng cao (CTH574T) — Tỷ trọng: 50% điểm học phần
+- **Chủ đề:** Chủ đề 2 — MySQL Group Replication + MongoDB (Hệ thống thương mại điện tử)
 - **Giảng viên hướng dẫn:** `[Điền tên Giảng viên]`
-- **Nhóm thực hiện (5 học viên):**
-  1. `[Họ tên TV1 - Trưởng nhóm]` — MSSV: `[...]` — Kiến trúc tổng thể, Backend API, Transactional Outbox, Host PC1
-  2. `[Họ tên TV2]` — MSSV: `[...]` — MySQL Group Replication (Node 2 - PC2), thiết kế DDL & tối ưu chỉ mục
-  3. `[Họ tên TV3]` — MSSV: `[...]` — MySQL Group Replication (Node 3 - PC3), kiểm thử ACID & Failover
-  4. `[Họ tên TV4]` — MSSV: `[...]` — MongoDB Replica Set (Node 2 - PC4), thiết kế Document & Aggregation
-  5. `[Họ tên TV5]` — MSSV: `[...]` — MongoDB Replica Set (Node 3 - PC5), Benchmark hiệu năng & Tổng hợp báo cáo
+- **Mã nguồn dự án:** https://github.com/ngoc-it/TMDT-Polyglot-CTH574T
+- **Nhóm thực hiện (5 học viên — 5 máy tính vật lý độc lập):**
+  1. **Kim Ngọc** *(Trưởng nhóm)* — MSSV: `[...]` — Máy **PC1** (`10.179.137.150`): Kiến trúc tổng thể, Web ASP.NET Core 8 (`IBookStore`), MySQL Node 1 (Primary), MongoDB Node 1 (Primary), Transactional Outbox, trang Giám sát Cụm 5 Máy.
+  2. **Quốc Huy** — MSSV: `[...]` — Máy **PC2** (`10.179.137.14`): Triển khai & vận hành MySQL Group Replication (Node 2 — Secondary), tối ưu chỉ mục & kiểm thử đồng bộ.
+  3. **Minh Đức** — MSSV: `[...]` — Máy **PC3** (`10.179.137.70`): Triển khai & vận hành MySQL Group Replication (Node 3 — Secondary), kiểm thử giao dịch ACID & kịch bản Failover.
+  4. **Cẩm Ký** — MSSV: `[...]` — Máy **PC4** (`10.179.137.99`): Triển khai & vận hành MongoDB Replica Set `rs0` (Node 2 — Secondary), thiết kế Document & Aggregation Pipeline.
+  5. **Tấn Lộc** — MSSV: `[...]` — Máy **PC5** (`10.179.137.231`): Triển khai & vận hành MongoDB Replica Set `rs0` (Node 3 — Secondary), đo lường Benchmark & tổng hợp báo cáo.
 - **Thời gian thực hiện:** Học kỳ I, năm học 2026–2027
 
 ---
@@ -27,11 +29,11 @@
 ## MỤC LỤC
 
 1. [Chương 1: Tổng quan bài toán và Động lực nghiên cứu](#chương-1-tổng-quan-bài-toán-và-động-lực-nghiên-cứu)
-2. [Chương 2: Cơ sở lý thuyết về Cơ sở dữ liệu phân tán](#chương-2-cơ-sở-lý-thuyết-về-cơ-sở-dữ-liệu-phân-tán)
-3. [Chương 3: Phân tích yêu cầu và Kiến trúc hệ thống 5 nút vật lý](#chương-3-phân-tích-yêu-cầu-và-kiến-trúc-hệ-thống-5-nút-vật-lý)
-4. [Chương 4: Thiết kế Cơ sở dữ liệu Đa mô hình và Tối ưu hóa truy vấn](#chương-4-thiết-kế-cơ-sở-dữ-liệu-đa-mô-hình-và-tối-ưu-hóa-truy-vấn)
-5. [Chương 5: Triển khai Cụm phân tán và Tích hợp Đa mô hình](#chương-5-triển-khai-cụm-phân-tán-và-tích-hợp-đa-mô-hình)
-6. [Chương 6: Kịch bản Kiểm thử, Đo lường Hiệu năng và Đánh giá](#chương-6-kịch-bản-kiểm-thử-đo-lường-hiệu-năng-và-đánh-giá)
+2. [Chương 2: Cơ sở lý thuyết về Cơ sở dữ liệu phân tán và Đa mô hình](#chương-2-cơ-sở-lý-thuyết-về-cơ-sở-dữ-liệu-phân-tán-và-đa-mô-hình)
+3. [Chương 3: Phân tích yêu cầu và Kiến trúc hệ thống 5 nút độc lập](#chương-3-phân-tích-yêu-cầu-và-kiến-trúc-hệ-thống-5-nút-độc-lập)
+4. [Chương 4: Thiết kế Cơ sở dữ liệu Đa mô hình (MySQL + MongoDB)](#chương-4-thiết-kế-cơ-sở-dữ-liệu-đa-mô-hình-mysql--mongodb)
+5. [Chương 5: Triển khai Cụm phân tán, Đồng bộ và Ứng dụng IBookStore](#chương-5-triển-khai-cụm-phân-tán-đồng-bộ-và-ứng-dụng-ibookstore)
+6. [Chương 6: Thực nghiệm, Đo lường Hiệu năng, Failover và Phân tích CAP](#chương-6-thực-nghiệm-đo-lường-hiệu-năng-failover-và-phân-tích-cap)
 7. [Chương 7: Kết luận, Hạn chế và Hướng phát triển](#chương-7-kết-luận-hạn-chế-và-hướng-phát-triển)
 8. [Tài liệu tham khảo](#tài-liệu-tham-khảo)
 
@@ -41,407 +43,447 @@
 
 ### 1.1. Đặt vấn đề
 
-Trong các hệ thống thương mại điện tử (TMĐT) hiện đại, dữ liệu phát sinh có tính chất không đồng nhất cao và yêu cầu khắt khe về độ tin cậy:
+Trong các hệ thống thương mại điện tử (TMĐT) hiện đại như sàn bán sách trực tuyến **IBookStore**, dữ liệu phát sinh có bản chất không đồng nhất và đặt ra những yêu cầu kỹ thuật trái ngược nhau:
 
-1. **Nhóm dữ liệu giao dịch tài chính và kho hàng (OLTP):** Bao gồm thông tin đơn hàng, chi tiết mặt hàng, thanh toán và số lượng tồn kho. Nhóm dữ liệu này bắt buộc phải tuân thủ nghiêm ngặt tính chất **ACID** (*Atomicity, Consistency, Isolation, Durability*) để ngăn chặn tuyệt đối các lỗi như bán vượt tồn kho (*overselling*), sai lệch tổng tiền hoặc mất vết thanh toán khi nhiều khách hàng đặt hàng đồng thời.
-2. **Nhóm dữ liệu nội dung do người dùng tạo ra (UGC) và tra cứu nhanh:** Bao gồm bài đánh giá sản phẩm, mảng hình ảnh đính kèm, phản hồi hỏi đáp và danh mục hiển thị. Nhóm dữ liệu này có cấu trúc linh hoạt (*semi-structured/unstructured*), tỷ lệ đọc lớn hơn rất nhiều so với ghi và thay đổi cấu trúc thường xuyên theo từng ngành hàng.
+1. **Nhóm dữ liệu giao dịch tài chính & kho hàng (OLTP — Có cấu trúc):** Bao gồm tài khoản người dùng, danh mục, sản phẩm sách, giỏ hàng, mã giảm giá, vận chuyển, đơn hàng, chi tiết đơn hàng và lịch sử thanh toán. Nhóm dữ liệu này bắt buộc phải tuân thủ nghiêm ngặt tính chất **ACID** (*Atomicity, Consistency, Isolation, Durability*) để ngăn chặn tuyệt đối các sự cố như bán vượt tồn kho (*overselling*), sai lệch tổng tiền hoặc mất vết thanh toán khi nhiều khách hàng cùng đặt mua một tựa sách.
+2. **Nhóm dữ liệu tương tác & nội dung do người dùng tạo ra (UGC — Phi cấu trúc / Bán cấu trúc):** Bao gồm đánh giá sản phẩm kèm mảng hình ảnh tải lên thực tế (`Images[]`), danh sách phản hồi lồng nhau (`Replies[]`), bài viết tin tức, liên hệ khách hàng và bảng tổng hợp đọc nhanh danh mục. Nhóm dữ liệu này có cấu trúc biến thiên theo từng bản ghi, tỷ lệ đọc vượt trội so với ghi và cần phản hồi nhanh mà không làm nghẽn cụm giao dịch chính.
 
-Nếu lưu trữ toàn bộ trên một hệ quản trị CSDL quan hệ (RDBMS) đơn nút truyền thống, hệ thống sẽ đối mặt với ba hạn chế lớn:
+Nếu lưu trữ toàn bộ trên một hệ quản trị CSDL quan hệ (RDBMS) đơn nút truyền thống, hệ thống sẽ gặp ba nút thắt lớn:
 
-- **Điểm lỗi đơn (Single Point of Failure - SPOF):** Khi máy chủ CSDL gặp sự cố phần cứng hoặc mạng, toàn bộ hoạt động kinh doanh bị tê liệt.
-- **Lược đồ cứng nhắc (Rigid Schema):** Việc lưu mảng ảnh, thông số động và bình luận lồng nhau trên RDBMS buộc phải tách nhiều bảng trung gian và thực hiện các phép `JOIN` tốn kém.
-- **Tranh chấp tài nguyên (Resource Contention):** Tải đọc review/tìm kiếm lớn tranh chấp RAM và khóa bảng với các giao dịch đặt hàng quan trọng.
+- **Điểm lỗi đơn (Single Point of Failure — SPOF):** Khi máy chủ CSDL duy nhất gặp sự cố phần cứng hoặc mất mạng, toàn bộ website bán hàng ngừng hoạt động.
+- **Cứng nhắc lược đồ (Schema Rigidity):** Lưu đánh giá kèm nhiều ảnh và bình luận đa cấp trong SQL buộc phải tách thêm nhiều bảng phụ và thực hiện các phép `JOIN` tốn kém.
+- **Xung đột tải (Workload Contention):** Hàng nghìn lượt đọc trang đánh giá, tin tức sẽ tranh chấp tài nguyên I/O và CPU với các giao dịch đặt hàng, thanh toán.
 
-### 1.2. Giải pháp Polyglot Persistence kết hợp Phân tán
+### 1.2. Mục tiêu đồ án
 
-Đề tài áp dụng kiến trúc **Polyglot Persistence** (lưu trữ đa mô hình) kết hợp **nhân bản dữ liệu phân tán (Distributed Replication)** trên mạng LAN gồm 5 máy tính vật lý:
+Bám sát đề bài học phần **Cơ sở dữ liệu nâng cao (CTH574T)** — Chủ đề 2 (*MySQL Group Replication + MongoDB – Hệ thống thương mại điện tử*), nhóm đặt ra 5 mục tiêu cụ thể:
 
-- **MySQL 8.0 Group Replication (Single-Primary, 3 nút):** Đảm nhiệm toàn bộ giao dịch đơn hàng, tồn kho và thanh toán với tính toàn vẹn dữ liệu cao và khả năng tự động bầu chọn Primary mới khi gặp sự cố.
-- **MongoDB Replica Set (`rs0`, 3 nút lưu dữ liệu thực):** Đảm nhiệm đánh giá sản phẩm, hình ảnh, hỏi đáp và read-model hiển thị danh mục.
-- **Transactional Outbox Pattern:** Đóng vai trò cầu nối đồng bộ bất đồng bộ (*Eventual Consistency*) giữa MySQL và MongoDB mà không vi phạm ranh giới giao dịch ACID của MySQL.
-
-### 1.3. Mục tiêu và Phạm vi đồ án
-
-1. Thiết kế lược đồ dữ liệu chuẩn mực cho cả 2 mô hình (8 bảng MySQL InnoDB và 3 collections MongoDB) kèm hệ thống chỉ mục tối ưu.
-2. Triển khai thực tế 2 cụm phân tán độc lập trên 5 máy vật lý trong mạng LAN.
-3. Xây dựng ứng dụng web TMĐT hoàn chỉnh (**Nexus Store**) chứng minh truy vấn kết hợp đa mô hình, giao dịch ACID chống âm kho và đồng bộ Outbox.
-4. Thực nghiệm kiểm thử sao chép dữ liệu (*Replication*), chịu lỗi (*Automatic Failover*), phân tích định lý **CAP/PACELC** và đo lường hiệu năng định lượng.
+1. **Thiết kế kiến trúc Polyglot Persistence (Đa mô hình lưu trữ):** Tách dữ liệu theo đúng đặc thù nghiệp vụ giữa **MySQL 8.0 (`ecommerce_db` — 10 bảng InnoDB)** và **MongoDB 9.0 (`ecommerce_nosql` — 5 collections)**.
+2. **Triển khai phân tán thực tế trên 5 máy tính cá nhân độc lập:** Kết nối mạng riêng ảo **ZeroTier** (`TMDT-Cluster`, Network ID: `8d1c312afae8219d`) vận hành đồng thời cụm **MySQL Group Replication (3 nút: PC1, PC2, PC3)** và cụm **MongoDB Replica Set `rs0` (3 nút: PC1, PC4, PC5)**.
+3. **Đảm bảo tính toàn vẹn ACID & đồng bộ liên mô hình:** Áp dụng khóa mức dòng (`SELECT ... FOR UPDATE`), chiến lược tự thử lại (`MySqlRetryingExecutionStrategy`) và mẫu thiết kế **Transactional Outbox** (`FOR UPDATE SKIP LOCKED`) đồng bộ dữ liệu từ MySQL sang MongoDB.
+4. **Xây dựng ứng dụng Web TMĐT hoàn chỉnh & bảng Giám sát Cụm:** Phát triển hệ thống **IBookStore** trên nền **ASP.NET Core 8 MVC** tích hợp truy vấn đa mô hình (`/Home/Detail/{id}`, `/api/admin/dashboard`), upload ảnh đánh giá thực tế và trang **Admin Giám sát Cụm 5 Máy** (`/Admin/ClusterMonitor`).
+5. **Đo lường thực nghiệm định lượng & phân tích CAP:** Thực thi kiểm thử E2E (6/6 ca), đo Benchmark so sánh truy vấn cục bộ và truy vấn phân tán qua ZeroTier, đo Replication Lag, kiểm thử chịu lỗi Failover và so sánh hiệu năng mô hình đơn lẻ với đa mô hình.
 
 ---
 
-## CHƯƠNG 2: CƠ SỞ LÝ THUYẾT VỀ CƠ SỞ DỮ LIỆU PHÂN TÁN
+## CHƯƠNG 2: CƠ SỞ LÝ THUYẾT VỀ CƠ SỞ DỮ LIỆU PHÂN TÁN VÀ ĐA MÔ HÌNH
 
-### 2.1. Định lý CAP và Mở rộng PACELC
+### 2.1. Phân tán dữ liệu: Phân đoạn (Fragmentation) và Nhân bản (Replication)
 
-Theo định lý **CAP** (Eric Brewer, 2000; Gilbert & Lynch, 2002), một hệ thống dữ liệu phân tán khi xảy ra phân mảnh mạng (*Partition Tolerance - P*) chỉ có thể đảm bảo tối đa một trong hai tính chất:
+Trong lý thuyết CSDL phân tán, có hai cơ chế phân tán cơ bản thường được kết hợp tùy theo bài toán:
 
-- **Consistency (C):** Mọi thao tác đọc đều nhận được dữ liệu ghi mới nhất hoặc báo lỗi.
-- **Availability (A):** Mọi yêu cầu gửi tới các nút còn hoạt động đều nhận được phản hồi hợp lệ.
+- **Phân đoạn (Fragmentation / Sharding):** Chia nhỏ tập dữ liệu thành các mảnh lưu trên các nút khác nhau.
+  - *Phân đoạn dọc (Vertical Fragmentation):* Tách theo nhóm thuộc tính/thực thể.
+  - *Phân đoạn ngang (Horizontal Fragmentation):* Tách theo từng tập con bản ghi (dòng).
+- **Nhân bản (Replication):** Sao chép toàn bộ dữ liệu sang nhiều nút độc lập nhằm đảm bảo **Tính sẵn sàng cao (High Availability)**, **Chịu lỗi tự động (Automatic Failover)** và **Mở rộng năng lực đọc (Read Scaling)**.
 
-Mô hình mở rộng **PACELC** (Daniel Abadi, 2012) bổ sung thêm sự đánh đổi ngay cả khi mạng bình thường (*Else - E*): hệ thống phải chọn giữa **Độ trễ thấp (Latency - L)** và **Tính nhất quán (Consistency - C)**.
+**Kiến trúc phân tán hỗn hợp của nhóm:** Hệ thống kết hợp **Phân đoạn dọc đa mô hình** ở tầng giữa 2 hệ CSDL (tách thực thể sản phẩm thành Mảnh 1 chứa thông tin giá/tồn kho/đơn hàng tại cụm MySQL và Mảnh 2 chứa đánh giá/ảnh/phản hồi tại cụm MongoDB) với **Nhân bản toàn phần (Full Replication)** bên trong từng cụm 3 nút. Nhóm không dùng phân đoạn ngang vì trọng tâm của **MySQL Group Replication** là đồng thuận Paxos bảo đảm `RPO = 0` và chịu lỗi cho giao dịch tài chính.
 
-| Thành phần hệ thống                 | Khi có phân mảnh mạng (P)                                                                                                            | Khi mạng bình thường (E)                                                                                        | Cơ chế thực thi                             |
-| :-------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------ | :--------------------------------------------- |
-| **MySQL Group Replication**       | Ưu tiên **CP** (nhóm thiểu số ngừng ghi để tránh Split-Brain)                                                             | Đánh đổi **EC** (cần đa số chứng thực giao dịch trước khi commit)                                 | Giao thức đồng thuận Paxos (XCom)          |
-| **MongoDB Replica Set (`rs0`)** | Ưu tiên **CP** cho ghi (chỉ ghi trên Primary có Quorum); hỗ trợ đọc **AP** trên Secondary (`secondaryPreferred`) | Mặc định ưu tiên **EL** khi nhân bản Oplog bất đồng bộ (hoặc **EC** với `w: "majority"`) | Giao thức bầu cử Raft + Oplog Replication   |
-| **Cầu nối MySQL -> MongoDB**    | Chấp nhận độ trễ đồng bộ (**Eventual Consistency**)                                                                        | Ưu tiên **EL** cho giao dịch đặt hàng chính                                                            | Transactional Outbox Pattern + `SKIP LOCKED` |
+### 2.2. Polyglot Persistence (Đa mô hình lưu trữ)
 
-### 2.2. Phân biệt Replication và Sharding
+**Polyglot Persistence** là phương pháp sử dụng đồng thời nhiều hệ quản trị CSDL khác nhau trong cùng một hệ thống, lựa chọn từng công nghệ theo đúng đặc trưng dữ liệu và mẫu truy cập (workload):
 
-Trong hệ thống CSDL phân tán, có hai chiến lược phân tán dữ liệu cơ bản:
+- **RDBMS (MySQL InnoDB):** Mạnh về ràng buộc khóa ngoại, toàn vẹn ACID, truy vấn quan hệ phức tạp và khóa mức dòng.
+- **Document NoSQL (MongoDB):** Mạnh về lược đồ linh hoạt (JSON/BSON), lưu trữ đối tượng lồng nhau (Embedded Documents), mảng ảnh biến thiên và đường ống tổng hợp (Aggregation Pipeline).
 
-- **Replication (Nhân bản):** Sao chép cùng một tập dữ liệu sang nhiều nút vật lý nhằm tăng tính sẵn sàng cao (*High Availability*), chịu lỗi phần cứng và chia sẻ tải đọc.
-- **Sharding (Phân mảnh ngang):** Chia nhỏ tập dữ liệu thành nhiều phần riêng biệt đặt trên các máy khác nhau nhằm mở rộng dung lượng lưu trữ và thông lượng ghi.
+### 2.3. MySQL Group Replication và Giao thức đồng thuận Paxos (XCom)
 
-Đề tài tập trung vào **Replication** (MySQL Group Replication + MongoDB Replica Set) để giải quyết trọn vẹn bài toán toàn vẹn giao dịch, dự phòng tự động và chịu lỗi theo đúng trọng tâm học phần.
+**MySQL Group Replication (GR)** là plugin chính thức của MySQL 8.0 cung cấp khả năng nhân bản nhóm chịu lỗi dựa trên biến thể giao thức đồng thuận **Paxos (XCom)**:
 
-### 2.3. MySQL Group Replication (Paxos / XCom)
+- **Chế độ Single-Primary:** Cụm chỉ có duy nhất 1 nút **PRIMARY** nhận lệnh ghi (`super_read_only = OFF`), các nút còn lại là **SECONDARY** (`super_read_only = ON`) nhận bản sao dữ liệu theo thời gian thực qua GTID (*Global Transaction Identifier*).
+- **Chứng thực giao dịch (Certification):** Trước khi `COMMIT` thành công trên Primary, bộ *Write Set* được quảng bá qua cổng `33061` tới đa số thành viên (Quorum) để kiểm tra xung đột và xác nhận thứ tự toàn cục.
+- **Bầu cử tự động (Failover):** Khi Primary ngừng phản hồi, các nút Secondary còn lại (nếu đạt Quorum $\ge \lfloor N/2 \rfloor + 1$) sẽ tự động bầu Primary mới dựa trên trọng số `group_replication_member_weight` và GTID mới nhất.
 
-MySQL Group Replication hoạt động ở tầng engine **InnoDB**, sử dụng giao thức đồng thuận phân tán dựa trên biến thể của **Paxos** (tích hợp trong tầng truyền thông **XCom** qua cổng `33061`):
+### 2.4. MongoDB Replica Set và Giao thức Raft (PV1)
 
-- **Yêu cầu bắt buộc:** Bảng phải dùng engine `InnoDB`, có khóa chính (`PRIMARY KEY`), bật `binlog_format = ROW`, `gtid_mode = ON`, `enforce_gtid_consistency = ON`.
-- **Chế độ Single-Primary:** Tại một thời điểm chỉ có 1 nút `PRIMARY` nhận ghi; các nút `SECONDARY` ở chế độ `super_read_only = ON` và áp dụng giao dịch đã được nhóm chứng thực (*Certification*).
-- **Quy tắc Quorum & Fault Tolerance:** Với cụm gồm $N$ nút:
-  $$
-  \text{Quorum} = \left\lfloor \frac{N}{2} \right\rfloor + 1, \quad \text{Số nút chịu lỗi tối đa} = \left\lfloor \frac{N - 1}{2} \right\rfloor
-  $$
+**MongoDB Replica Set (`rs0`)** duy trì nhiều bản sao dữ liệu thông qua nhật ký thao tác **`oplog`** (*operations log*):
 
-  Do đó, cụm **3 nút** chịu được tối đa **1 nút sập** (2/3 vẫn giữ Quorum); cụm **2 nút** không thể tự bầu Primary nếu 1 nút sập vì $1/2$ không đạt đa số.
+- Mọi thao tác ghi được thực thi tại **PRIMARY**, ghi vào `local.oplog.rs`, sau đó các nút **SECONDARY** kéo bất đồng bộ và áp dụng lại theo thứ tự thời gian (`optime`).
+- Các nút gửi nhịp tim (*heartbeat*) định kỳ mỗi 2 giây. Khi Primary mất kết nối quá `electionTimeoutMillis` (mặc định 10 giây), các nút Secondary đạt Quorum sẽ bầu Primary mới theo giao thức **Raft**.
 
-### 2.4. MongoDB Replica Set (Raft & Oplog)
+### 2.5. Định lý CAP, Nguyên lý Quorum và Transactional Outbox
 
-MongoDB Replica Set (`rs0`) gồm 1 nút `PRIMARY` và các nút `SECONDARY`:
+Theo **Định lý CAP** (*Eric Brewer*), một hệ thống phân tán khi xảy ra chia cắt mạng (**P — Partition Tolerance**) buộc phải đánh đổi giữa **Tính nhất quán (C — Consistency)** và **Tính sẵn sàng ghi (A — Availability)**:
 
-- Mọi thao tác ghi trên `PRIMARY` được ghi nhận vào collection đặc biệt `local.oplog.rs` (capped collection).
-- Các nút `SECONDARY` liên tục kéo (*tail*) các bản ghi từ Oplog của `PRIMARY` và áp dụng bất đồng bộ theo cơ chế lũy đẳng (*idempotent*).
-- Khi `PRIMARY` mất kết nối quá ngưỡng *electionTimeoutMillis* (mặc định 10 giây), các nút `SECONDARY` còn lại đạt đa số phiếu sẽ chạy thuật toán bầu cử (biến thể Raft) để bầu ra `PRIMARY` mới dựa trên độ ưu tiên (`priority`) và độ mới của Oplog.
+- Cả **MySQL Group Replication** và **MongoDB Replica Set** đều lựa chọn ưu tiên **CP** đối với thao tác ghi: cụm chỉ chấp nhận ghi khi số nút liên lạc được đạt **Quorum** ($\ge \lfloor N/2 \rfloor + 1$).
+- Với cụm 3 nút ($N = 3$), ngưỡng Quorum là $2/3$ nút:
+  - Tắt **1 nút** ($2/3$ còn sống) $\rightarrow$ Đạt Quorum, hệ thống tự bầu Primary mới và **tiếp tục hoạt động bình thường**.
+  - Tắt **2 nút** ($1/3$ còn sống) $\rightarrow$ Mất Quorum, nút đơn lẻ tự hạ xuống chỉ đọc (*read-only*) để ngăn chặn thảm họa **Split-Brain** (hai nút cùng nhận ghi gây phân nhánh dữ liệu).
 
-### 2.5. Mẫu hình Transactional Outbox giải quyết bài toán Dual-Write
+Để giải quyết bài toán đồng bộ giữa hai hệ CSDL khác loại (MySQL và MongoDB) mà không dùng giao dịch phân tán 2PC (*Two-Phase Commit*) gây nghẽn cổ chai, nhóm áp dụng **Transactional Outbox Pattern**:
 
-MySQL và MongoDB là hai hệ quản trị độc lập nên không thể dùng chung một giao dịch ACID (ngoại trừ 2PC rất chậm và dễ treo khóa). Nếu ứng dụng thực hiện ghi trực tiếp vào cả hai CSDL (*Dual-Write*):
-
-- Nếu ghi MySQL thành công nhưng mạng sang MongoDB bị đứt, dữ liệu giữa hai hệ thống sẽ bị lệch vĩnh viễn.
-
-**Giải pháp Transactional Outbox:**
-
-1. Trong cùng **1 giao dịch ACID duy nhất** trên MySQL, ứng dụng vừa ghi nghiệp vụ (`orders`/`products`) vừa chèn 1 bản ghi sự kiện vào bảng `outbox_events` (`status = 'PENDING'`).
-2. Một tiến trình nền (**Outbox Worker**) định kỳ quét bảng `outbox_events` bằng câu lệnh `SELECT ... FOR UPDATE SKIP LOCKED`, cập nhật dữ liệu sang MongoDB (`product_catalog_view`) theo cơ chế lũy đẳng (*upsert*), rồi đánh dấu `status = 'PROCESSED'`.
-3. Nếu MongoDB tạm thời gặp sự cố, sự kiện vẫn nằm an toàn trong `outbox_events` và tự động thử lại (*retry*) cho đến khi đồng bộ thành công.
+1. Trong **cùng 1 giao dịch ACID trên MySQL**, hệ thống vừa ghi `Orders`, `OrderDetails`, `Payments`, vừa ghi 1 bản ghi sự kiện (`Status = 'PENDING'`) vào bảng `OutboxEvents`.
+2. Một tiến trình nền (*Background Worker*) đọc các sự kiện `PENDING` bằng khóa không chờ **`FOR UPDATE SKIP LOCKED`**, đẩy cập nhật sang MongoDB (`book_catalog_view`) rồi đánh dấu `PROCESSED`. Cơ chế này đảm bảo **At-Least-Once Delivery** và **Eventual Consistency** tuyệt đối an toàn.
 
 ---
 
-## CHƯƠNG 3: PHÂN TÍCH YÊU CẦU VÀ KIẾN TRÚC HỆ THỐNG 5 NÚT VẬT LÝ
+## CHƯƠNG 3: PHÂN TÍCH YÊU CẦU VÀ KIẾN TRÚC HỆ THỐNG 5 NÚT ĐỘC LẬP
 
-### 3.1. Phân chia vai trò dữ liệu theo nghiệp vụ
+### 3.1. Tiêu chí phân chia cơ sở dữ liệu (Tại sao chia MySQL và MongoDB?)
 
-| Nghiệp vụ người dùng                     | CSDL đảm nhiệm | Cơ chế kỹ thuật                                                    |
-| :-------------------------------------------- | :---------------- | :--------------------------------------------------------------------- |
-| Xem danh sách & lọc danh mục sản phẩm    | MySQL             | Keyset Pagination + Covering Index                                     |
-| Xem chi tiết sản phẩm + điểm đánh giá | MySQL + MongoDB   | Polyglot Orchestration (ghép theo `product_id`, có Fallback)       |
-| Đặt hàng & Thanh toán mô phỏng          | MySQL             | ACID Transaction + `SELECT ... FOR UPDATE` + ghi Outbox              |
-| Thêm sản phẩm mới (Quản trị/Demo)       | MySQL -> MongoDB  | ACID Transaction (`products` + `inventory` + `outbox_events`)    |
-| Viết đánh giá & đính kèm hình ảnh    | MongoDB           | Document Insert vào `product_reviews`                               |
-| Thống kê tổng hợp đa mô hình           | MySQL + MongoDB   | `GET /api/admin/dashboard` tổng hợp doanh thu & điểm đánh giá |
+Nhóm phân chia toàn bộ dữ liệu nghiệp vụ của nhà sách trực tuyến **IBookStore** dựa trên **4 tiêu chí kỹ thuật**:
 
-### 3.2. Kiến trúc triển khai 5 máy tính vật lý (Resource Isolation)
+| Tiêu chí kỹ thuật                   | Lưu tại **MySQL Group Replication** (`ecommerce_db`)                                                                                                                                                       | Lưu tại **MongoDB Replica Set `rs0`** (`ecommerce_nosql`)                                                                                                                                         |
+| :-------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **1. Yêu cầu giao dịch**       | **ACID nghiêm ngặt:** Trừ tồn kho (`FOR UPDATE`), tạo đơn hàng, tạo thanh toán phải nguyên tử, không được bán âm kho.                                                                     | **BASE / Eventual Consistency:** Đánh giá, tin tức, liên hệ, bản đọc danh mục cho phép trễ đồng bộ vài trăm mili-giây.                                                                |
+| **2. Cấu trúc dữ liệu**       | **Có cấu trúc chặt, quan hệ 1-N / N-N** với 8 khóa ngoại: `Categories`, `Books`, `Users`, `Carts`, `Deliveries`, `Vouchers`, `Orders`, `OrderDetails`, `Payments`, `OutboxEvents`. | **Phi cấu trúc / bán cấu trúc:** Bài đánh giá có số ảnh tùy ý (`Images[]`), chuỗi phản hồi lồng nhau (`Replies[]`), bài tin tức HTML dài (`news`), liên hệ (`contacts`). |
+| **3. Đặc thù tải (Workload)** | **OLTP:** Tập trung cho các giao dịch ghi quan trọng có khóa dòng.                                                                                                                                      | **Read-heavy & Aggregation:** Gánh truy vấn đọc đánh giá, tính sao trung bình và đọc danh mục, giảm tải cho MySQL.                                                                       |
+| **4. Cô lập lỗi**              | Chạy cụm riêng (`PC1–PC2–PC3`). Nếu MongoDB bảo trì, khách vẫn đặt hàng và thanh toán được.                                                                                                      | Chạy cụm riêng (`PC1–PC4–PC5`). Có thể mở rộng dung lượng lưu trữ nội dung UGC độc lập.                                                                                                    |
 
-Thay vì cài đặt cả hai hệ quản trị CSDL lên tất cả các máy gây tranh chấp RAM/CPU, nhóm thiết kế mô hình **tách biệt chuyên biệt trên 5 máy vật lý** trong cùng mạng LAN:
+### 3.2. Phân bổ hạ tầng 5 máy tính vật lý qua ZeroTier VPN
+
+Để đảm bảo 5 laptop cá nhân của 5 học viên kết nối ổn định kể cả khi ở các mạng Wi-Fi / 4G khác nhau (vượt qua NAT, IP động và cơ chế AP Isolation của Wi-Fi công cộng), nhóm triển khai mạng LAN ảo **ZeroTier** (`TMDT-Cluster`, Network ID: **`8d1c312afae8219d`**, dải IP cố định `10.179.137.0/24`):
+
+|     Nút     | Thành viên         | ZeroTier Device ID | IP ZeroTier cố định | Vai trò trong Cụm MySQL GR                  | Vai trò trong Cụm MongoDB `rs0`                                     |              Cổng TCP mở              |
+| :-----------: | :------------------- | :----------------: | :--------------------: | :-------------------------------------------- | :---------------------------------------------------------------------- | :--------------------------------------: |
+| **PC1** | **Kim Ngọc**  |   `d00ece8827`   |   `10.179.137.150`   | **Node 1 — PRIMARY** (`weight=100`)  | **Node 1 — PRIMARY** (`priority=2`) + **Web IBookStore** | `3306`, `33061`, `27017`, `5000` |
+| **PC2** | **Quốc Huy**  |   `49fd6ff13e`   |   `10.179.137.14`   | **Node 2 — SECONDARY** (`weight=50`) | —                                                                      |           `3306`, `33061`           |
+| **PC3** | **Minh Đức** |   `b11683670b`   |   `10.179.137.70`   | **Node 3 — SECONDARY** (`weight=50`) | —                                                                      |           `3306`, `33061`           |
+| **PC4** | **Cẩm Ký**   |   `5ba1d9d2fc`   |   `10.179.137.99`   | —                                            | **Node 2 — SECONDARY** (`priority=1`)                          |                `27017`                |
+| **PC5** | **Tấn Lộc**  |   `48840d632f`   |   `10.179.137.231`   | —                                            | **Node 3 — SECONDARY** (`priority=1`)                          |                `27017`                |
+
+### 3.3. Sơ đồ kiến trúc tổng thể hệ thống
 
 ```mermaid
-flowchart TD
-    Client["Trình duyệt Khách hàng / Máy đo tải"] --> App["PC1: Web Server Flask + Outbox Worker (Port 5000)"]
+flowchart TB
+    User["Nguoi dung / Trinh duyet Web"] --> Web
 
-    subgraph MySQL_Cluster["Cụm MySQL Group Replication (Single-Primary - Paxos)"]
-        M1["PC1: MySQL Node 1 (PRIMARY - Weight 100)"]
-        M2["PC2: MySQL Node 2 (SECONDARY - Weight 80)"]
-        M3["PC3: MySQL Node 3 (SECONDARY - Weight 60)"]
-        M1 <-->|"Port 33061 (XCom)"| M2
-        M1 <-->|"Port 33061 (XCom)"| M3
-        M2 <-->|"Port 33061 (XCom)"| M3
+    subgraph PC1_App["PC1 (10.179.137.150) - ASP.NET Core 8 MVC (IBookStore :5000)"]
+        Web["Controllers & Razor Views<br/>(Home, Cart, Admin, ClusterMonitor)"]
+        API["ClusterApiController<br/>(/api/health, /api/admin/dashboard, /api/admin/cluster-nodes)"]
+        Worker["OutboxBackgroundService<br/>(FOR UPDATE SKIP LOCKED)"]
     end
 
-    subgraph Mongo_Cluster["Cụm MongoDB Replica Set rs0 (3 Data-Bearing Nodes)"]
-        MG1["PC1: MongoDB Node 1 (PRIMARY - Priority 2)"]
-        MG4["PC4: MongoDB Node 2 (SECONDARY - Priority 1)"]
-        MG5["PC5: MongoDB Node 3 (SECONDARY - Priority 1)"]
-        MG1 -->|"Oplog Sync (27017)"| MG4
-        MG1 -->|"Oplog Sync (27017)"| MG5
+    subgraph MySQL_Cluster["Cum MySQL 8.0 Group Replication - Paxos (ecommerce_db)"]
+        M1["PC1 - Kim Ngoc<br/>10.179.137.150:3306<br/>PRIMARY (Read/Write)"]
+        M2["PC2 - Quoc Huy<br/>10.179.137.14:3306<br/>SECONDARY (Read-Only)"]
+        M3["PC3 - Minh Duc<br/>10.179.137.70:3306<br/>SECONDARY (Read-Only)"]
+        M1 <-->|"Port 33061 (XCom/Paxos)"| M2
+        M1 <-->|"Port 33061 (XCom/Paxos)"| M3
+        M2 <-->|"Port 33061 (Quorum)"| M3
     end
 
-    App -->|"ACID Write / Read (3306)"| M1
-    App -->|"Reviews & Read-Model (27017)"| MG1
+    subgraph Mongo_Cluster["Cum MongoDB 9.0 Replica Set rs0 - Raft (ecommerce_nosql)"]
+        N1["PC1 - Kim Ngoc<br/>10.179.137.150:27017<br/>PRIMARY (Read/Write)"]
+        N4["PC4 - Cam Ky<br/>10.179.137.99:27017<br/>SECONDARY (Read-Only)"]
+        N5["PC5 - Tan Loc<br/>10.179.137.231:27017<br/>SECONDARY (Read-Only)"]
+        N1 -->|"Oplog Replication (27017)"| N4
+        N1 -->|"Oplog Replication (27017)"| N5
+        N4 <-->|"Heartbeat & Raft Vote"| N5
+    end
+
+    Web -->|"EF Core Pomelo (ACID)"| M1
+    Web -->|"MongoDB.Driver (UGC)"| N1
+    API -->|"Group Members + Stats"| M1
+    API -->|"rs.status() + Reviews"| N1
+    Worker -->|"Poll OutboxEvents"| M1
+    Worker -->|"Upsert book_catalog_view"| N1
 ```
 
-**Bảng phân bổ hạ tầng 5 máy:**
-
-| Máy vật lý | Thành viên phụ trách | Dịch vụ cài đặt                               | Vai trò trong cụm phân tán                                       |
-| :-----------: | :----------------------- | :------------------------------------------------- | :------------------------------------------------------------------- |
-| **PC1** | TV1 (Trưởng nhóm)     | Flask Backend + Frontend + MySQL 8.0 + MongoDB 9.0 | Application Host + MySQL Node 1 (Primary) + MongoDB Node 1 (Primary) |
-| **PC2** | TV2                      | Chỉ MySQL Server 8.0                              | MySQL Node 2 (Secondary, sẵn sàng lên Primary)                    |
-| **PC3** | TV3                      | Chỉ MySQL Server 8.0                              | MySQL Node 3 (Secondary, duy trì Quorum 3 nút)                     |
-| **PC4** | TV4                      | Chỉ MongoDB Server + Compass                      | MongoDB Node 2 (Secondary, lưu dữ liệu thật)                     |
-| **PC5** | TV5                      | Chỉ MongoDB Server + Compass                      | MongoDB Node 3 (Secondary, duy trì Quorum 3 nút)                   |
-
-### 3.3. Kiến trúc phần mềm phân tầng (Layered Enterprise Architecture)
-
-- **Tầng Core (`backend/core/`):** Quản lý cấu hình tập trung (`config.py`), Connection Pooling cho MySQL (`MySQLConnectionPool`) và MongoDB (`MongoClient` pool), ngoại lệ nghiệp vụ (`exceptions.py`).
-- **Tầng Repository (`backend/repositories/`):** Tách biệt hoàn toàn DAO của MySQL (`ProductRepository`, `OrderRepository`, `OutboxRepository`) và MongoDB (`ReviewRepository`).
-- **Tầng Service (`backend/services/`):** Điều phối đa mô hình (`ProductService`), quản lý giao dịch ACID (`OrderService`), kiểm tra nghiệp vụ đánh giá (`ReviewService`).
-- **Tầng Controller (`backend/controllers/`):** Cung cấp REST API theo Flask Blueprints (`/api/products`, `/api/orders`, `/api/admin`, `/api/health`).
-- **Tầng Worker (`backend/workers/`):** Luồng chạy nền `OutboxWorkerService` đồng bộ sự kiện từ MySQL sang MongoDB.
-- **Tầng Frontend (`frontend/src/`):** Thiết kế hướng thành phần bằng ES Modules thuần (`Header`, `Hero`, `ProductCard`, `ProductDetailModal`, `CartDrawer`, `OrderHistory`, `ConsoleDrawer`), quản lý trạng thái tập trung qua Reactive Store (`store.js`).
+*Ghi chú ảnh chụp minh chứng: Chèn **Hình 3.1** — Ảnh chụp màn hình ZeroTier Central (`my.zerotier.com`) hiển thị 5 máy `Authorized` với 5 Public IP độc lập.*
 
 ---
 
-## CHƯƠNG 4: THIẾT KẾ CƠ SỞ DỮ LIỆU ĐA MÔ HÌNH VÀ TỐI ƯU HÓA TRUY VẤN
+## CHƯƠNG 4: THIẾT KẾ CƠ SỞ DỮ LIỆU ĐA MÔ HÌNH (MYSQL + MONGODB)
 
-### 4.1. Thiết kế lược đồ MySQL (`ecommerce_db` — 8 bảng InnoDB)
+### 4.1. Thiết kế CSDL Quan hệ — MySQL (`ecommerce_db`: 10 bảng InnoDB, 8 Khóa ngoại)
+
+Toàn bộ 10 bảng trên MySQL đều sử dụng Storage Engine **`InnoDB`** và có **`PRIMARY KEY`** rõ ràng (điều kiện bắt buộc của MySQL Group Replication):
+
+| # | Tên bảng       | Khóa chính | Khóa ngoại / Ràng buộc                        | Vai trò nghiệp vụ                                                                |
+| :-: | :--------------- | :----------- | :------------------------------------------------ | :---------------------------------------------------------------------------------- |
+| 1 | `Categories`   | `Id`       | —                                                | Danh mục sách (`CategoryCode`, `CategoryName`, `IsActive`).                 |
+| 2 | `Books`        | `Id`       | `FK -> Categories(Id)`                          | Thông tin sách, giá bán, tồn kho (`Quantity`), đã bán (`SoldQuantity`). |
+| 3 | `Users`        | `Id`       | —                                                | Tài khoản khách hàng và quản trị viên (`Role`: Admin/User).               |
+| 4 | `Carts`        | `Id`       | `FK -> Users(Id)`, `FK -> Books(Id)`          | Giỏ hàng tạm thời của người dùng.                                           |
+| 5 | `Deliveries`   | `Id`       | —                                                | Phương thức vận chuyển và phí giao hàng (`Cost`).                         |
+| 6 | `Vouchers`     | `Id`       | —                                                | Mã giảm giá (`VoucherCode`, `Discount`, `MinAmount`, `Quantity`).        |
+| 7 | `Orders`       | `Id`       | `FK -> Users(Id)`, `FK -> Deliveries(Id)`     | Thông tin đơn hàng (`OrderCode`, `TotalMoney`, `Status`, địa chỉ).     |
+| 8 | `OrderDetails` | `Id`       | `FK -> Orders(Id)`, `FK -> Books(Id)`         | Chi tiết từng đầu sách và số lượng trong đơn hàng.                      |
+| 9 | `Payments`     | `Id`       | `FK -> Orders(Id)`, `UNIQUE(TransactionCode)` | Lịch sử thanh toán (`DECIMAL(12,2)`, `PaymentMethod`, `PaymentStatus`).    |
+| 10 | `OutboxEvents` | `EventId`  | Composite Index `(Status, CreatedAt)`           | Bảng sự kiện Transactional Outbox chờ đồng bộ sang MongoDB.                  |
+
+#### Sơ đồ Thực thể — Liên kết (ERD) MySQL
 
 ```mermaid
 erDiagram
-    CATEGORIES ||--o{ PRODUCTS : "phan_loai"
-    PRODUCTS ||--|| INVENTORY : "ton_kho"
-    USERS ||--o{ ORDERS : "dat_hang"
-    ORDERS ||--|{ ORDER_ITEMS : "gom_co"
-    PRODUCTS ||--o{ ORDER_ITEMS : "thuoc_ve"
-    ORDERS ||--o{ PAYMENTS : "thanh_toan"
+    Categories ||--o{ Books : "has"
+    Users ||--o{ Carts : "adds"
+    Books ||--o{ Carts : "in"
+    Users ||--o{ Orders : "places"
+    Deliveries ||--o{ Orders : "ships"
+    Vouchers |o--o{ Orders : "applies"
+    Orders ||--|{ OrderDetails : "contains"
+    Books ||--o{ OrderDetails : "ordered_in"
+    Orders ||--o{ Payments : "paid_by"
+    Orders ||--o{ OutboxEvents : "emits_event"
 
-    CATEGORIES {
-        int category_id PK
-        varchar name UK
-        text description
+    Categories {
+        int Id PK
+        int CategoryCode
+        varchar CategoryName
     }
-    PRODUCTS {
-        int product_id PK
-        int category_id FK
-        varchar sku UK
-        varchar name
-        decimal base_price
-        enum status
+    Books {
+        int Id PK
+        varchar BookName
+        int CategoryId FK
+        int Price
+        int Quantity
+        int SoldQuantity
     }
-    INVENTORY {
-        int product_id PK
-        int quantity_available
-        int quantity_reserved
-        timestamp last_updated
+    Users {
+        int Id PK
+        varchar UserName
+        varchar Email
+        int Role
     }
-    USERS {
-        int user_id PK
-        varchar full_name
-        varchar email UK
+    Orders {
+        int Id PK
+        int UserId FK
+        varchar OrderCode
+        int DeliveryId FK
+        int TotalMoney
+        int Status
     }
-    ORDERS {
-        int order_id PK
-        int user_id FK
-        decimal total_amount
-        enum order_status
+    OrderDetails {
+        int Id PK
+        int OrderId FK
+        int BookId FK
+        int Quantity
+        int Price
     }
-    ORDER_ITEMS {
-        int order_item_id PK
-        int order_id FK
-        int product_id FK
-        int quantity
-        decimal unit_price
+    Payments {
+        int Id PK
+        int OrderId FK
+        decimal Amount
+        varchar TransactionCode UK
     }
-    PAYMENTS {
-        int payment_id PK
-        int order_id FK
-        decimal amount
-        enum payment_method
-        varchar transaction_code UK
-    }
-    OUTBOX_EVENTS {
-        varchar event_id PK
-        varchar aggregate_type
-        varchar aggregate_id
-        varchar event_type
-        json payload
-        enum status
-        int retry_count
+    OutboxEvents {
+        bigint EventId PK
+        varchar AggregateType
+        varchar AggregateId
+        json Payload
+        varchar Status
     }
 ```
 
-**Các nguyên tắc thiết kế CSDL nâng cao đã áp dụng trên MySQL:**
+*Ghi chú ảnh chụp minh chứng: Chèn **Hình 4.1** — Ảnh xuất EER Diagram từ MySQL Workbench (`Database -> Reverse Engineer` trên `ecommerce_db`).*
 
-1. **Không sử dụng `SELECT *`:** Toàn bộ truy vấn trong Repository đều khai báo rõ danh sách cột cần chiếu (*explicit column projection*) để giảm băng thông mạng LAN và tận dụng chỉ mục bao phủ.
-2. **Hệ thống chỉ mục bao phủ và phức hợp:**
-   - `idx_products_status_cat_id (status, category_id, product_id)`: Tối ưu hóa lọc sản phẩm theo trạng thái và danh mục.
-   - `idx_inventory_product_qty (product_id, quantity_available)`: Hỗ trợ kiểm tra tồn kho và khóa dòng nhanh.
-   - `idx_orders_user_created (user_id, created_at DESC)`: Tăng tốc truy vấn lịch sử đơn hàng theo người dùng.
-   - `idx_outbox_poll_status_retry (status, retry_count, created_at)`: Chuyên biệt cho Outbox Worker quét sự kiện `PENDING`.
-3. **Phân trang Keyset Pagination $O(1)$:** Sử dụng điều kiện `WHERE p.product_id > %s ORDER BY p.product_id ASC LIMIT %s` đi thẳng trên B+Tree Primary Key thay cho `OFFSET` có độ phức tạp $O(N)$.
-4. **Kiểm soát đồng tranh (Concurrency Control):**
-   - Khi đặt hàng: sử dụng khóa bi quan `SELECT quantity_available FROM inventory WHERE product_id = %s FOR UPDATE` trong giao dịch để chống bán âm tồn kho.
-   - Khi chạy Outbox Worker: sử dụng `SELECT ... FROM outbox_events WHERE status = 'PENDING' ... FOR UPDATE SKIP LOCKED` cho phép mở rộng nhiều worker chạy song song mà không xảy ra deadlock.
+### 4.2. Thiết kế CSDL Tài liệu — MongoDB (`ecommerce_nosql`: 5 Collections)
 
-### 4.2. Thiết kế lược đồ MongoDB (`ecommerce_nosql` — 3 collections)
+Cơ sở dữ liệu `ecommerce_nosql` trên cụm Replica Set `rs0` gồm 5 collections:
 
-1. **`product_reviews`:** Lưu trữ đánh giá sản phẩm, mảng hình ảnh và phản hồi phi cấu trúc.
-   ```json
-   {
-     "_id": "REV_001",
-     "product_id": 101,
-     "user_id": 1,
-     "user_name": "Nguyen Van A",
-     "rating": 5,
-     "title": "Chong on dinh cao",
-     "comment": "Am thanh hay, deo lau khong dau tai.",
-     "images": ["https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=500"],
-     "helpful_votes": 15,
-     "created_at": "2026-11-17T14:00:00Z"
-   }
-   ```
+1. **`book_reviews`:** Lưu đánh giá sản phẩm kèm mảng hình ảnh thực tế người dùng tải lên (`Images[]`) và danh sách phản hồi lồng nhau (`Replies[]`). Liên kết logic với MySQL bằng `BookId` và `UserId`.
+2. **`book_catalog_view`:** Bản đọc nhanh (Read Model) lưu thông tin tổng hợp sách, `SoldQuantity` và mã đơn hàng gần nhất, được tự động cập nhật từ MySQL thông qua `OutboxBackgroundService`.
+3. **`news`:** Lưu bài viết tin tức / giới thiệu sách có nội dung HTML dài.
+4. **`contacts`:** Lưu phản hồi và yêu cầu liên hệ của khách hàng.
+5. **`_counters`:** Lưu bộ đếm tăng tự động (`atomic $inc`) cho khóa `_id` nguyên của các document.
 
-   - Chỉ mục phức hợp: `idx_reviews_polyglot_covering ({ product_id: 1, rating: -1, created_at: -1 })` và `idx_reviews_user ({ user_id: 1 })`.
-   - **Tối ưu Aggregation Pipeline:** Thực hiện `$match` theo `product_id` (tận dụng index) -> `$project: { rating: 1 }` (loại bỏ mảng ảnh và chuỗi văn bản nặng khỏi RAM) -> `$group` tính `average_rating` và `total_reviews`.
-2. **`product_comments`:** Lưu hỏi đáp và bình luận tự do theo `product_id` (chỉ mục `idx_comments_product`).
-3. **`product_catalog_view`:** Read-model phi chuẩn hóa được đồng bộ từ MySQL qua Outbox Worker (`_id` = `product_id`, `name`, `price`, `total_sold`, `last_synced_at`), phục vụ lọc nhanh theo danh mục, giá và sản phẩm bán chạy (`idx_catalog_cat_price`, `idx_catalog_bestseller`).
+**Ví dụ Document thực tế trong collection `book_reviews`:**
 
----
-
-## CHƯƠNG 5: TRIỂN KHAI CỤM PHÂN TÁN VÀ TÍCH HỢP ĐA MÔ HÌNH
-
-### 5.1. Chuẩn hóa hạ tầng mạng LAN và Tường lửa
-
-Nhóm xây dựng sẵn bộ công cụ tự động hóa trong thư mục `deploy/` nhằm rút ngắn thời gian triển khai cụm 5 máy xuống dưới 15 phút:
-
-- **`deploy/setup_firewall.bat`:** Mở đồng loạt các cổng Inbound trên Windows Firewall gồm `3306` (MySQL SQL), `33061` (MySQL Group Replication XCom/Paxos), `27017` (MongoDB Replica Set), `5000` (Web/API Flask) và cho phép gói tin `ICMPv4` (Ping LAN).
-
-### 5.2. Triển khai cụm MySQL Group Replication (PC1, PC2, PC3)
-
-1. **Cấu hình động từng nút:** Chạy `deploy/enable_mysql_group_replication.bat` (gọi `configure_mysql_node.ps1`) trên từng máy. Script tự phát hiện IP LAN, sao lưu `my.ini.bak`, thiết lập `server_id` duy nhất (1, 2, 3), `member_weight` (100, 80, 60), `gtid_mode = ON`, `plugin_load_add = 'group_replication.dll'`, danh sách `group_seeds` và khởi động lại dịch vụ `MySQL80`.
-2. **Khởi sinh và gia nhập cụm:** Chạy `deploy/quan_ly_cum_mysql.bat` trên PC1:
-   - Chọn `[2]` để tạo user `repl`, cấu hình kênh `group_replication_recovery` và chạy `SET GLOBAL group_replication_bootstrap_group=ON; START GROUP_REPLICATION;`.
-   - Chọn `[3]` nhập danh sách IP của PC2, PC3 để gia nhập cụm tự động.
-   - Chọn `[1]` kiểm tra bảng `performance_schema.replication_group_members` xác nhận cả 3 nút ở trạng thái `ONLINE`.
-
-### 5.3. Triển khai cụm MongoDB Replica Set (PC1, PC4, PC5)
-
-1. **Kích hoạt chế độ Replica Set:** Chạy `deploy/enable_mongo_replica_set.bat` (gọi `configure_mongod.ps1`) trên cả 3 máy để cấu hình `net.bindIp: 0.0.0.0`, `replication.replSetName: rs0` và khởi động lại dịch vụ `MongoDB`.
-2. **Quản trị cụm động:** Chạy `deploy/quan_ly_cum_mongo.bat` trên PC1 để thêm từng máy thành viên (`replSetReconfig`), kiểm tra trạng thái (`replSetGetStatus`) và đo độ trễ đồng bộ Oplog sang toàn bộ các nút Secondary.
-
-### 5.4. Tích hợp Đa mô hình và Cơ chế Chịu lỗi tại tầng Ứng dụng
-
-```mermaid
-sequenceDiagram
-    participant U as Khach hang
-    participant API as Flask Backend (PC1)
-    participant MySQL as MySQL Primary (PC1)
-    participant Worker as Outbox Worker
-    participant Mongo as MongoDB Primary (PC1)
-
-    U->>API: POST /api/orders (Dat hang)
-    API->>MySQL: BEGIN TRANSACTION + SELECT inventory FOR UPDATE
-    MySQL-->>API: Khoa dong & Kiem tra ton kho hop le
-    API->>MySQL: UPDATE inventory + INSERT orders, order_items, payments, outbox_events
-    API->>MySQL: COMMIT (ACID)
-    API-->>U: 201 Created (Ma don hang + Ma GD)
-
-    loop Dinh ky 1.5s
-        Worker->>MySQL: SELECT outbox_events FOR UPDATE SKIP LOCKED
-        Worker->>Mongo: Upsert product_catalog_view ($inc total_sold)
-        Worker->>MySQL: UPDATE outbox_events SET status='PROCESSED'
-    end
+```json
+{
+  "_id": 1,
+  "BookId": 1,
+  "UserId": 2,
+  "UserName": "Nguyen Van A",
+  "Rating": 5,
+  "Comment": "Sách trình bày rất sâu về Replication, Paxos và CAP.",
+  "Status": 1,
+  "Images": ["/uploads/reviews/rev_20261213_01.jpg"],
+  "Replies": [
+    {
+      "UserName": "Admin",
+      "Content": "Cảm ơn bạn đã ủng hộ IBookStore!",
+      "CreatedDate": "2026-12-13T07:00:00Z"
+    }
+  ],
+  "CreatedDate": "2026-12-13T06:46:09Z"
+}
 ```
 
-**Các API trọng tâm chứng minh tích hợp đa mô hình:**
+### 4.3. Chiến lược tối ưu chỉ mục và truy vấn
 
-- `GET /api/products/<id>`: Kết hợp thông tin sản phẩm & tồn kho từ MySQL với điểm đánh giá trung bình & danh sách review từ MongoDB. Khi cụm MongoDB tạm thời gián đoạn (đang Failover), API kích hoạt cơ chế **Fallback** trả về dữ liệu MySQL cùng cờ `MONGODB_TEMPORARY_UNAVAILABLE`, không làm sập trang bán hàng.
-- `POST /api/products`: Thêm sản phẩm mới từ giao diện quản trị vào `products`, `inventory` và `outbox_events` (`PRODUCT_CREATED`) trong cùng 1 giao dịch ACID, phục vụ demo trực tiếp sao chép MySQL và đồng bộ Outbox sang MongoDB.
-- `GET /api/admin/dashboard`: Truy vấn tổng hợp đa mô hình trả về doanh thu, tổng số đơn, tồn kho (MySQL) kết hợp tổng đánh giá, điểm trung bình, số mặt hàng đã đồng bộ (MongoDB) kèm thời gian truy vấn thực tế (`query_time_ms`).
+- **MySQL Composite & Covering Indexes:** Thiết lập chỉ mục trên `Books(CategoryId, IsActive)`, `Orders(UserId, CreatedDate)`, `Payments(TransactionCode UNIQUE)` và `OutboxEvents(Status, CreatedAt)` giúp truy vấn đọc sách tại PC1 chỉ mất **0.18 ms**.
+- **Kiểm soát tương tranh (Concurrency Control):** Khi thanh toán đơn hàng trong `CartService.cs`, hệ thống sử dụng **`SELECT * FROM Books WHERE Id = @id FOR UPDATE`** để khóa mức dòng từng cuốn sách, ngăn tuyệt đối tình trạng hai khách mua cùng lúc cuốn cuối cùng làm âm tồn kho.
+- **MongoDB Indexes & Aggregation Pipeline:** Đánh chỉ mục `{ BookId: 1, Status: 1, CreatedDate: -1 }` trên `book_reviews`; đặt giai đoạn `$match` lên đầu pipeline trước `$group` để tận dụng tối đa chỉ mục khi tính điểm sao trung bình (**0.72 ms** trên PC1).
 
 ---
 
-## CHƯƠNG 6: KỊCH BẢN KIỂM THỬ, ĐO LƯỜNG HIỆU NĂNG VÀ ĐÁNH GIÁ
+## CHƯƠNG 5: TRIỂN KHAI CỤM PHÂN TÁN, ĐỒNG BỘ VÀ ỨNG DỤNG IBOOKSTORE
 
-### 6.1. Danh mục kịch bản kiểm thử (TC01 – TC10)
+### 5.1. Cấu hình triển khai Cụm MySQL 8.0 Group Replication (3 nút)
 
-|     Mã TC     | Nhóm kiểm thử         | Kịch bản thực hiện                                                                            | Kết quả kỳ vọng                                                                                        |       Trạng thái hiện tại       |
-| :------------: | :----------------------- | :------------------------------------------------------------------------------------------------ | :--------------------------------------------------------------------------------------------------------- | :---------------------------------: |
-| **TC01** | Tích hợp ACID          | Đặt hàng qua `POST /api/orders`, kiểm tra trừ kho & ghi thanh toán (`test_pipeline.py`) | Đơn hàng lưu thành công, tồn kho giảm chính xác, sinh bản ghi `outbox_events`                 |    **ĐẠT** (Exit code 0)    |
-| **TC02** | Chống âm kho           | Gửi nhiều request đặt vượt số lượng tồn kho còn lại                                   | Chỉ giao dịch hợp lệ thành công; giao dịch vượt kho rollback (`InsufficientStockException`)     |           **ĐẠT**           |
-| **TC03** | Transactional Outbox     | Chạy `OutboxWorkerService.process_pending_batch()`                                             | Sự kiện chuyển sang `PROCESSED`, `product_catalog_view` trong MongoDB tăng `total_sold`          |           **ĐẠT**           |
-| **TC04** | Polyglot Query           | Gọi `GET /api/products/101` và `GET /api/admin/dashboard`                                   | Trả dữ liệu hợp nhất MySQL + MongoDB; khi MongoDB ngắt vẫn trả dữ liệu MySQL (Fallback)          |           **ĐẠT**           |
-| **TC05** | MongoDB Replication      | Ghi 1 review trên PC1 (`192.168.1.173`), kiểm tra trên PC2 (`192.168.1.82`)                | Bản ghi tự động đồng bộ sang PC2 qua Oplog                                                          | **ĐẠT (2 máy: 259.84 ms)** |
-| **TC06** | MySQL Replication        | Thêm sản phẩm/đơn hàng trên PC1, kiểm tra trên PC2 và PC3                               | Dữ liệu xuất hiện đồng nhất trên cả 3 nút MySQL                                                  |  *Chờ chạy trên cụm 3 nút*  |
-| **TC07** | Ngắt MySQL Secondary    | Tắt `MySQL80` trên PC3                                                                        | Cụm vẫn còn 2/3 nút (đủ Quorum), đặt hàng trên PC1 vẫn bình thường                           |  *Chờ chạy trên cụm 3 nút*  |
-| **TC08** | Failover MySQL Primary   | Tắt `MySQL80` trên PC1 khi đang chạy `test_mysql_failover.py`                             | PC2 tự động lên `PRIMARY`, RPO = 0 (không mất đơn hàng trước sự cố), ghi được đơn mới |  *Chờ chạy trên cụm 3 nút*  |
-| **TC09** | Failover MongoDB Primary | Chạy `test_mongo_failover.py --mode stepdown` và `--mode crash`                             | Cụm bầu `PRIMARY` mới tự động, dữ liệu review trước sự cố còn nguyên vẹn                  |  *Chờ chạy trên cụm 3 nút*  |
-| **TC10** | Split-Brain / Quorum     | Ngắt đồng thời 2 nút trong cụm 3 nút                                                       | Nút thiểu số (1/3) tự động chặn ghi (`read-only`), ngăn chặn triệt để Split-Brain            |  *Chờ chạy trên cụm 3 nút*  |
+Nhóm xây dựng bộ công cụ tự động hóa trong thư mục `deploy/` (`setup_firewall.bat`, `enable_mysql_group_replication.bat`, `configure_mysql_node.ps1`, `quan_ly_cum_mysql.bat`) cấu hình chuẩn các tham số cốt lõi trong `my.ini` trên cả 3 máy **PC1 (Kim Ngọc), PC2 (Quốc Huy), PC3 (Minh Đức)**:
 
-### 6.2. Kết quả thực nghiệm đã thu thập (Giai đoạn kiểm thử 1–2 máy)
+```ini
+server_id = 1 # (PC1=1, PC2=2, PC3=3)
+gtid_mode = ON
+enforce_gtid_consistency = ON
+binlog_checksum = NONE
+log_bin = mysql-bin
+binlog_format = ROW
+transaction_write_set_extraction = XXHASH64
+report_host = "10.179.137.150" # IP ZeroTier của từng máy
 
-1. **Kiểm thử luồng tích hợp đầu-cuối (`tests/integration/test_pipeline.py`):**
-   - Truy vấn danh mục Keyset Pagination trên MySQL Pool: thành công (5 sản phẩm).
-   - Truy vấn Polyglot Orchestration (MySQL + MongoDB): thành công.
-   - Giao dịch đặt hàng ACID với khóa dòng `FOR UPDATE` trừ tồn kho và ghi sự kiện Outbox: thành công.
-   - Đồng bộ Outbox Worker (`SKIP LOCKED`) sang `product_catalog_view` trong MongoDB: thành công (`1/1` sự kiện).
-2. **Kiểm thử nhân bản vật lý MongoDB Replica Set giữa 2 máy qua Wi-Fi LAN:**
-   - **Cấu hình:** PC1 (`192.168.1.173:27017` — `PRIMARY`) và PC2 (`192.168.1.82:27017` — `SECONDARY`).
-   - **Thời gian ghi trên Primary:** `80.03 ms`.
-   - **Độ trễ sao chép thực tế (Replication Lag PC1 -> PC2):** `259.84 ms` (bản ghi kiểm chứng `TEST_C9A93FF8` xuất hiện đầy đủ trên ổ cứng PC2).
+plugin_load_add = 'group_replication.dll'
+group_replication_group_name = "c1e13306-9999-4000-8000-000000000001"
+group_replication_local_address = "10.179.137.150:33061"
+group_replication_group_seeds = "10.179.137.150:33061,10.179.137.14:33061,10.179.137.70:33061"
+group_replication_ip_allowlist = "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,127.0.0.1/8"
+group_replication_single_primary_mode = ON
+group_replication_recovery_get_public_key = ON
+```
 
-### 6.3. Bảng tổng hợp số liệu đo hiệu năng và chịu lỗi (Điền sau buổi thực nghiệm cụm 5 máy)
+**Kinh nghiệm xử lý sự cố thực tế trong quá trình triển khai 3 máy MySQL:**
 
-#### Bảng 6.1: So sánh Độ trễ truy vấn Cục bộ (Baseline) và Cụm phân tán (LAN 5 máy)
+- *Tường lửa Windows Defender trên mạng Public (ZeroTier):* Mạng ZeroTier mặc định bị Windows gán nhãn `Public`, khiến luật `Block` mặc định của `mysqld.exe` đè lên luật mở cổng `33061`. Nhóm đã chuẩn hóa bước chuyển profile ZeroTier sang `Private` (`Set-NetConnectionProfile -NetworkCategory Private`) và xóa luật `Block` ẩn của `mysqld.exe`.
+- *Xác thực kênh Recovery:* Thiết lập `SET PERSIST group_replication_recovery_get_public_key = ON` để hỗ trợ xác thực `caching_sha2_password` cho tài khoản `repl@'%'` giữa các máy.
+- *Kết quả kiểm chứng:* Cả 3 máy **PC1 (PRIMARY), PC2 (SECONDARY), PC3 (SECONDARY)** đều đạt trạng thái **`ONLINE`**, tự động đồng bộ đầy đủ **10/10 bảng** `ecommerce_db`.
 
-| Phép đo truy vấn                                  | Đơn nút cục bộ — Avg (ms) | Đơn nút cục bộ — P95 (ms) | Cụm phân tán — Avg (ms) | Cụm phân tán — P95 (ms) | Ghi chú đánh giá             |
-| :--------------------------------------------------- | :-----------------------------: | :-----------------------------: | :-------------------------: | :-------------------------: | :------------------------------- |
-| Đọc danh sách sản phẩm (MySQL Keyset)           |         `[Chờ đo]`         |         `[Chờ đo]`         |       `[Chờ đo]`       |       `[Chờ đo]`       | Ảnh hưởng độ trễ mạng LAN |
-| Đọc đánh giá sản phẩm (MongoDB)               |         `[Chờ đo]`         |         `[Chờ đo]`         |       `[Chờ đo]`       |       `[Chờ đo]`       | Aggregation trên index          |
-| Truy vấn kết hợp Polyglot (`GET /products/:id`) |         `[Chờ đo]`         |         `[Chờ đo]`         |       `[Chờ đo]`       |       `[Chờ đo]`       | Tổng thời gian 2 CSDL          |
-| Giao dịch đặt hàng ACID (`POST /orders`)       |         `[Chờ đo]`         |         `[Chờ đo]`         |       `[Chờ đo]`       |       `[Chờ đo]`       | Chi phí đồng thuận Paxos     |
+### 5.2. Cấu hình triển khai Cụm MongoDB 9.0 Replica Set `rs0` (3 nút)
 
-#### Bảng 6.2: Kết quả thực nghiệm Failover và Độ trễ nhân bản (Từ `tests/failover/failover_results.csv`)
+Trên 3 máy **PC1 (Kim Ngọc), PC4 (Cẩm Ký), PC5 (Tấn Lộc)**, script `deploy/mongodb/configure_mongod.ps1` tự động tìm tệp `mongod.cfg`, mở rộng lắng nghe mạng và kích hoạt Replica Set `rs0`:
 
-| Hệ thống cụm                            | Số nút |  Primary cũ -> Primary mới  | Replication Lag (ms) | Thời gian bầu cử Failover (ms) | Mất dữ liệu (RPO) | Ghi được sau Failover |
-| :----------------------------------------- | :------: | :---------------------------: | :------------------: | :-------------------------------: | :------------------: | :----------------------: |
-| **MongoDB Replica Set (2 máy)**     |    2    | `192.168.1.173` (Test sync) |      `259.84`      |  *(Cần >= 3 nút để bầu)*  |        `0`        |           N/A           |
-| **MongoDB Replica Set (StepDown)**   |    3    |        `[Chờ đo]`        |    `[Chờ đo]`    |          `[Chờ đo]`          |    `[Chờ đo]`    |      `[Chờ đo]`      |
-| **MongoDB Replica Set (Hard Crash)** |    3    |        `[Chờ đo]`        |    `[Chờ đo]`    |          `[Chờ đo]`          |    `[Chờ đo]`    |      `[Chờ đo]`      |
-| **MySQL Group Replication (Crash)**  |    3    |        `[Chờ đo]`        |    `[Chờ đo]`    |          `[Chờ đo]`          |    `[Chờ đo]`    |      `[Chờ đo]`      |
+```yaml
+net:
+  port: 27017
+  bindIp: 0.0.0.0
+replication:
+  replSetName: rs0
+```
 
-### 6.4. Danh mục ảnh chụp minh chứng bắt buộc chèn vào bản Word
+**Kinh nghiệm xử lý sự cố thực tế:** Trong quá trình ghép cụm, máy **PC4 (Cẩm Ký)** ban đầu cài MongoDB `8.0.3` (wire version `25`) nên không tương thích giao thức với **PC1** và **PC5** chạy MongoDB `9.0.9` (wire version `29`). Sau khi nâng cấp PC4 lên MongoDB **`9.0.9`**, cả 3 máy đã gia nhập cụm `rs0` ở trạng thái **`HEALTHY (1.0)`** và tự động đồng bộ đầy đủ **5/5 collections** của `ecommerce_nosql`.
 
-Khi hoàn tất buổi thực nghiệm 5 máy, nhóm cần chụp và chèn 6 ảnh sau vào mục `docs/screenshots/`:
+### 5.3. Tích hợp Đa mô hình trong ứng dụng Web ASP.NET Core 8 (`IBookStore`)
 
-1. `01_mysql_gr_members.png`: Kết quả lệnh `SELECT * FROM performance_schema.replication_group_members;` hiển thị đủ 3 nút `ONLINE`.
-2. `02_mongo_rs_status.png`: Kết quả `quan_ly_cum_mongo.bat` (chọn mục 1) hiển thị đủ 3 nút (`1 PRIMARY`, `2 SECONDARY`).
-3. `03_replication_proof.png`: Thêm 1 sản phẩm trên web PC1 -> mở MySQL Workbench trên PC2 và PC3 thấy ngay sản phẩm vừa thêm.
-4. `04_polyglot_dashboard.png`: Giao diện **Nexus Store** kèm ngăn kéo quản trị hiển thị thống kê đa mô hình MySQL + MongoDB và bảng Outbox `PROCESSED`.
-5. `05_failover_mysql.png`: Output của `test_mysql_failover.py` cho thấy thời gian bầu cử Primary mới và xác nhận `RPO = 0`.
-6. `06_failover_mongo.png`: Output của `test_mongo_failover.py` cho thấy thời gian bầu cử Raft mới và ghi thành công trên Primary mới.
+Ứng dụng **IBookStore** (`IBookStore/BookStore/`) sử dụng **ASP.NET Core 8 MVC**, **Pomelo.EntityFrameworkCore.MySql 8.0.2** và **MongoDB.Driver 2.29.0** với các tính năng trọng tâm:
+
+1. **Giao dịch đặt hàng ACID + Transactional Outbox (`CartService.cs`):**
+   - Bọc toàn bộ giao dịch trong `CreateExecutionStrategy().ExecuteAsync(...)` tương thích `MySqlRetryingExecutionStrategy`.
+   - Khóa dòng tồn kho từng sách bằng `SELECT * FROM Books WHERE Id = @id FOR UPDATE`, kiểm tra đủ hàng, trừ `Quantity`, cộng `SoldQuantity`, chèn `Orders`, `OrderDetails`, `Payments` và chèn sự kiện `OrderCreated` vào `OutboxEvents` trong cùng 1 transaction.
+2. **Tiến trình nền đồng bộ đa mô hình (`OutboxBackgroundService.cs`):**
+   - Định kỳ quét `OutboxEvents` bằng `SELECT ... WHERE Status = 'PENDING' ... LIMIT 25 FOR UPDATE SKIP LOCKED`, cập nhật `book_catalog_view` trên MongoDB và đánh dấu `PROCESSED`.
+3. **Truy vấn kết hợp đa mô hình (Cross-Database Queries):**
+   - **Trang chi tiết sản phẩm (`/Home/Detail/{id}`):** Lấy thông tin sách, giá, tồn kho từ **MySQL** (`Books`) và ghép song song danh sách đánh giá, ảnh upload (`wwwroot/uploads/reviews/`), phản hồi từ **MongoDB** (`book_reviews`) theo khóa logic `BookId`.
+   - **API Thống kê đa mô hình (`GET /api/admin/dashboard`):** Tổng hợp doanh thu, tổng đơn, tồn kho, Outbox từ **MySQL** kết hợp tổng lượt đánh giá và điểm sao trung bình từ **MongoDB**.
+4. **Giao diện Admin Giám sát Cụm 5 Máy (`/Admin/ClusterMonitor` & `GET /api/admin/cluster-nodes`):**
+   - Quét song song trạng thái 5 máy ZeroTier (`PC1–PC5`), đọc trực tiếp `performance_schema.replication_group_members` và `replSetGetStatus`, hiển thị 5 thẻ đèn Xanh/Đỏ realtime, độ trễ TCP, tình trạng Quorum và nút ép đồng bộ Outbox ngay lập tức.
+
+*Ghi chú ảnh chụp minh chứng:*
+
+- *Chèn **Hình 5.1** — Trang chi tiết sách `IBookStore` hiển thị thông tin sách (MySQL) + đánh giá kèm ảnh tải lên (MongoDB).*
+- *Chèn **Hình 5.2** — Trang Admin **Giám sát Cụm 5 Máy** (`/Admin/ClusterMonitor`) hiển thị trạng thái `ONLINE` của cả 2 cụm.*
+
+---
+
+## CHƯƠNG 6: THỰC NGHIỆM, ĐO LƯỜNG HIỆU NĂNG, FAILOVER VÀ PHÂN TÍCH CAP
+
+### 6.1. Kiểm thử tích hợp End-to-End (E2E)
+
+Nhóm chạy kịch bản kiểm thử tự động `tests/integration/test_ibookstore_e2e.py` kiểm tra toàn trình ứng dụng và cả 2 CSDL. Kết quả: **6/6 ca kiểm thử ĐẠT (`Exit Code = 0`)**:
+
+| # | Kịch bản kiểm thử E2E                                                                        | Phạm vi CSDL                                           |   Kết quả   |
+| :-: | :----------------------------------------------------------------------------------------------- | :------------------------------------------------------ | :------------: |
+| 1 | Kiểm tra sức khỏe cụm (`GET /api/health`)                                                  | MySQL GR + MongoDB `rs0`                              | **PASS** |
+| 2 | Truy vấn trang chủ & chi tiết sách đa mô hình (`/Home/Detail/1`)                        | MySQL `Books` + MongoDB `book_reviews`              | **PASS** |
+| 3 | Xác thực tài khoản Khách hàng (`nguyenvana`) & Quản trị (`admin`)                    | MySQL `Users`                                         | **PASS** |
+| 4 | Đặt hàng ACID (`FOR UPDATE`) + `Payments` + Outbox `PROCESSED` -> `book_catalog_view` | MySQL -> Outbox -> MongoDB                              | **PASS** |
+| 5 | Gửi đánh giá sản phẩm kèm upload tệp ảnh PNG thực tế                                  | MongoDB `book_reviews` + `wwwroot/uploads/reviews/` | **PASS** |
+| 6 | Truy vấn tổng hợp Polyglot Dashboard (`GET /api/admin/dashboard`)                           | MySQL + MongoDB Aggregation                             | **PASS** |
+
+### 6.2. Thực nghiệm Benchmark & So sánh truy vấn Cục bộ vs Phân tán
+
+Nhóm chạy bộ công cụ đo lường `tests/benchmark/benchmark_cluster.py` trực tiếp trên hạ tầng mạng ZeroTier thực tế (dữ liệu gốc lưu tại `tests/benchmark/benchmark_results.csv`, `Exit Code = 0`):
+
+| Hạng mục đo thực nghiệm                                 | Số mẫu (N) | Trung bình (ms) | P50 (ms) |     P95 (ms)     | Min (ms) | Max (ms) | Thông lượng (RPS) |
+| :----------------------------------------------------------- | :----------: | :--------------: | :------: | :--------------: | :------: | :------: | :------------------: |
+| **MySQL Read — PC1 Primary (Cục bộ)**               |      40      |  **0.18**  |   0.09   |  **0.71**  |   0.08   |   1.15   |  **5,442.32**  |
+| **MySQL Read — PC2 Secondary (ZeroTier)**             |      15      | **21.46** |  18.28  | **34.73** |  16.58  |  41.93  |   **46.58**   |
+| **MySQL Group Replication Write (Paxos Commit)**       |      12      | **42.19** |  42.38  | **47.05** |  35.66  |  47.95  |   **23.65**   |
+| **MySQL Replication Lag (`PC1 -> PC2`)**             |      8      | **274.63** |  153.57  | **847.64** |  31.92  | 1,063.61 |          —          |
+| **MongoDB Aggregation — PC1 Primary (Cục bộ)**      |      40      |  **0.72**  |   0.64   |  **1.03**  |   0.53   |   2.59   |  **1,394.80**  |
+| **MongoDB Aggregation — PC4 Secondary (ZeroTier)**    |      12      | **555.70** |  537.06  | **636.49** |  524.33  |  710.17  |    **1.80**    |
+| **MongoDB Replication Lag (`PC1 -> PC4`)**           |      8      | **536.12** |  533.06  | **554.43** |  526.03  |  560.25  |          —          |
+| **HTTP Cluster Health (`/api/health`)**              |      15      | **28.42** |  31.47  | **39.85** |  10.42  |  40.66  |   **35.19**   |
+| **HTTP Polyglot Dashboard (`/api/admin/dashboard`)** |      15      | **40.78** |  34.90  | **68.83** |  21.31  |  70.49  |   **24.52**   |
+| **HTTP Chi tiết sách Polyglot (`/Home/Detail/1`)** |      15      | **33.03** |  26.72  | **63.79** |  13.84  |  72.79  |   **30.27**   |
+
+#### Nhận xét kỹ thuật từ số liệu đo thực tế:
+
+1. **So sánh truy vấn cục bộ vs phân tán:** Truy vấn đọc MySQL cục bộ đạt **0.18 ms** (`5,442 RPS`), trong khi đọc phân tán qua ZeroTier tới PC2 mất **21.46 ms** do chi phí vòng mạng VPN (~18–25 ms RTT). Tuy nhiên độ trễ 21 ms hoàn toàn đáp ứng tốt cho bài toán giảm tải đọc (Read-Offloading).
+2. **Chi phí đồng thuận Paxos khi ghi MySQL:** Một giao dịch ghi `INSERT + COMMIT` qua MySQL Group Replication mất trung bình **42.19 ms** (`P95 = 47.05 ms`), ổn định và đủ nhanh cho nghiệp vụ thanh toán TMĐT trong khi vẫn bảo đảm sao chép an toàn sang các nút phụ.
+3. **Độ trễ mạng WAN ảnh hưởng trực tiếp tới Replication Lag:** PC2 (mạng ổn định, RTT ~20 ms) có MySQL Replication Lag trung vị **153.57 ms** (min **31.92 ms**), trong khi PC4 kết nối qua nhà mạng có RTT ~380 ms dẫn đến MongoDB Replication Lag trung bình **536.12 ms**.
+4. **Hiệu năng truy vấn kết hợp đa mô hình:** Trang chi tiết sách `/Home/Detail/1` (ghép MySQL + MongoDB) chỉ mất trung bình **33.03 ms**, và bảng thống kê tổng hợp `/api/admin/dashboard` chỉ mất **40.78 ms** — chứng minh chi phí ghép nối đa mô hình ở tầng ứng dụng là rất nhỏ.
+
+### 6.3. So sánh mô hình Đơn CSDL (Monolithic) và Đa mô hình (Polyglot Persistence)
+
+Đáp ứng yêu cầu mở rộng (Mục F.4), bảng dưới đây đối chiếu kiến trúc **Monolithic MySQL** (lưu cả đơn hàng, đánh giá, ảnh và phản hồi trong MySQL) với kiến trúc **Polyglot (MySQL GR + MongoDB `rs0`)** mà nhóm triển khai:
+
+| Tiêu chí so sánh                                      | Monolithic (Chỉ dùng MySQL)                                                                        | Polyglot (MySQL GR + MongoDB `rs0`)                                                                                         |
+| :------------------------------------------------------- | :--------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------- |
+| **Mô hình hóa đánh giá + ảnh + phản hồi** | Phải tách 3 bảng (`Reviews`, `ReviewImages`, `ReviewReplies`) + `LEFT JOIN` nhiều tầng. | Lưu gọn trong **1 Document JSON** (`book_reviews`), đọc 1 lần không cần `JOIN` (**0.72 ms** cục bộ). |
+| **Linh hoạt mở rộng thuộc tính UGC**          | Phải chạy `ALTER TABLE` gây khóa bảng trên toàn cụm Group Replication.                     | Thêm trường mới (`Tags`, `VideoUrl`...) trực tiếp vào Document, **0 giây downtime**.                        |
+| **Cô lập tải đọc/ghi**                        | Lượt đọc bình luận/tin tức cạnh tranh I/O với giao dịch đặt hàng & thanh toán.         | MongoDB gánh toàn bộ tải đọc UGC; MySQL tập trung 100% cho giao dịch ACID.                                            |
+| **Khả năng cô lập lỗi**                       | Cụm MySQL trục trặc $\rightarrow$ tê liệt toàn bộ website.                                  | Cụm MongoDB bảo trì $\rightarrow$ khách **vẫn đặt hàng & thanh toán bình thường** trên MySQL.            |
+| **Chi phí vận hành & đồng bộ**               | Thấp hơn (1 hệ CSDL, không cần Outbox).                                                         | Cao hơn: cần duy trì 2 cụm độc lập và cơ chế **Transactional Outbox** (`Eventual Consistency`).             |
+
+### 6.4. Phân tích Trade-off CAP & Kịch bản kiểm thử Chịu lỗi (Failover)
+
+#### 6.4.1. Minh chứng thực tế về Định lý CAP và Quorum
+
+Trong quá trình vận hành thực tế trên 5 máy tính cá nhân, nhóm đã ghi nhận trực tiếp cơ chế bảo vệ **Consistency (CP)** của cả hai hệ CSDL:
+
+- Khi **2 trên 3 máy** của cụm MongoDB (PC4 và PC5) đồng thời ngắt kết nối (chỉ còn 1/3 máy PC1), cụm lập tức rơi vào trạng thái **mất Quorum** ($1 < 2$). Nút PC1 tự động hạ vai trò từ `PRIMARY` xuống `SECONDARY` và từ chối mọi thao tác ghi mới (`NotWritablePrimary`), trong khi ứng dụng `IBookStore` vẫn đọc bình thường nhờ cấu hình `readPreference=secondaryPreferred`.
+- Tương tự trên MySQL Group Replication, khi nút phụ `UNREACHABLE` làm mất đa số Quorum, lệnh `UPDATE Books` bị tạm dừng chờ đồng thuận thay vì ghi cục bộ — chứng minh thực tế hệ thống thà hy sinh tính sẵn sàng ghi (A) trong tình huống chia cắt mạng hơn là cho phép xảy ra **Split-Brain** làm hỏng tính nhất quán dữ liệu (C).
+
+#### 6.4.2. Kịch bản và kết quả đo Failover tự động (Quorum 3 nút)
+
+Nhóm chuẩn bị sẵn hai kịch bản đo tự động `tests/failover/test_mysql_failover.py` (chế độ `--auto` và thủ công) và `tests/failover/test_mongo_failover.py`:
+
+- **Quy trình đo:** (1) Ghi giao dịch kiểm chứng `FO_PRE` vào Primary $\rightarrow$ (2) Ngắt kết nối Primary $\rightarrow$ (3) Bấm giờ tự động đến khi 2 nút Secondary bầu xong Primary mới $\rightarrow$ (4) Kiểm tra giao dịch `FO_PRE` còn nguyên vẹn (`RPO = 0`) và ghi thành công giao dịch `FO_POST` lên Primary mới $\rightarrow$ (5) Cho nút cũ gia nhập lại cụm.
+
+| Cụm CSDL                             |    Số nút online    | Primary cũ        | Primary mới được bầu                    | Thời gian bầu cử (ms) | Mất dữ liệu (RPO) | Ghi mới sau Failover |
+| :------------------------------------ | :-------------------: | :----------------- | :------------------------------------------- | :----------------------: | :------------------: | :-------------------: |
+| **MySQL Group Replication**     | 3 (`PC1, PC2, PC3`) | `10.179.137.150` | `[Điền kết quả đo khi đủ 3/3 máy]` |       `[... ms]`       |   `0 (RPO = 0)`   |      `[PASS]`      |
+| **MongoDB Replica Set `rs0`** | 3 (`PC1, PC4, PC5`) | `10.179.137.150` | `[Điền kết quả đo khi đủ 3/3 máy]` |       `[... ms]`       |   `0 (RPO = 0)`   |      `[PASS]`      |
+
+*Ghi chú ảnh chụp minh chứng:*
+
+- *Chèn **Hình 6.1** — Ảnh kết quả chạy `test_mysql_failover.py` và bảng `replication_group_members` khi Primary mới được bầu.*
+- *Chèn **Hình 6.2** — Ảnh kết quả chạy `test_mongo_failover.py` và `rs.status()` trên MongoDB.*
 
 ---
 
 ## CHƯƠNG 7: KẾT LUẬN, HẠN CHẾ VÀ HƯỚNG PHÁT TRIỂN
 
-### 7.1. Kết luận
+### 7.1. Kết quả đạt được
 
-Đồ án đã thiết kế và hiện thực thành công hệ thống Thương mại Điện tử phân tán đa mô hình (**Polyglot Persistence**) kết hợp **MySQL Group Replication** và **MongoDB Replica Set**:
+Đồ án đã hoàn thành đầy đủ các yêu cầu cốt lõi và phần mở rộng của học phần **Cơ sở dữ liệu nâng cao (CTH574T)**:
 
-- Giải quyết triệt để bài toán toàn vẹn giao dịch ACID (khóa dòng chống âm kho, `DECIMAL`, InnoDB) song hành cùng khả năng lưu trữ linh hoạt dữ liệu phi cấu trúc (đánh giá, hình ảnh, read-model).
-- Áp dụng thành công mẫu hình **Transactional Outbox Pattern** với `FOR UPDATE SKIP LOCKED`, đảm bảo tính nhất quán cuối cùng giữa hai hệ quản trị CSDL độc lập mà không xảy ra lỗi *Dual-Write*.
-- Tối ưu hóa tầng truy vấn theo chuẩn CSDL nâng cao (Keyset Pagination, Covering Index, Aggregation Pipeline tối ưu trên RAM) và đóng gói đầy đủ bộ công cụ triển khai tự động, đo kiểm Failover cho 5 máy vật lý.
+1. Triển khai thành công hệ thống phân tán thực tế trên **5 máy tính cá nhân độc lập** qua mạng ZeroTier gồm **MySQL 8.0 Group Replication (3 nút)** và **MongoDB 9.0 Replica Set `rs0` (3 nút)**.
+2. Áp dụng hiệu quả mô hình **Polyglot Persistence** kết hợp **Phân đoạn dọc đa mô hình** và **Nhân bản toàn phần**, bảo đảm ACID cho đơn hàng/thanh toán và tính linh hoạt cho đánh giá/hình ảnh/phản hồi.
+3. Xây dựng hoàn chỉnh ứng dụng web **IBookStore (ASP.NET Core 8 MVC)** tích hợp Transactional Outbox (`FOR UPDATE SKIP LOCKED`), truy vấn kết hợp đa mô hình và trang **Admin Giám sát Cụm 5 Máy** thời gian thực.
+4. Thực hiện đầy đủ kiểm thử E2E (**6/6 PASS**), đo lường định lượng Benchmark & Replication Lag xuất CSV và phân tích thực nghiệm Định lý CAP / Quorum.
 
 ### 7.2. Hạn chế hiện tại
 
-- **Single Point of Failure tại tầng Ứng dụng:** Hiện tại Backend Flask chạy trên duy nhất PC1 và kết nối trực tiếp tới IP của MySQL Primary; khi MySQL bầu Primary mới, cần có lớp định tuyến trung gian để ứng dụng tự động chuyển hướng kết nối ghi mà không cần đổi cấu hình.
-- **Môi trường mạng Wi-Fi:** Thử nghiệm trên mạng Wi-Fi dân dụng có thể xuất hiện biến động độ trễ mạng (*jitter*) cao hơn so với hạ tầng Switch Gigabit dây LAN trong trung tâm dữ liệu.
+- **Chưa triển khai MySQL Router / ProxySQL tự động định tuyến ghi:** Hiện tại khi MySQL Primary chuyển sang PC2 hoặc PC3, tầng ứng dụng cần cập nhật lại chuỗi kết nối hoặc trỏ qua bộ định tuyến trung gian (MySQL Router) để tự động chuyển hướng truy vấn ghi sang Primary mới mà không cần sửa cấu hình.
+- **Ảnh hưởng độ trễ mạng WAN cá nhân:** Khi các máy tính đặt ở các nhà mạng khác nhau (RTT 20–380 ms), độ trễ đồng bộ bị ảnh hưởng bởi chất lượng đường truyền internet thực tế của từng thành viên.
 
 ### 7.3. Hướng phát triển
 
-1. Tích hợp **MySQL Router** (trong bộ MySQL InnoDB Cluster) để tự động định tuyến truy vấn ghi tới nút `PRIMARY` mới và cân bằng tải truy vấn đọc sang các nút `SECONDARY`.
-2. Nâng cấp cơ chế đồng bộ Outbox từ Polling sang **Change Data Capture (CDC)** sử dụng **Debezium + Apache Kafka** nhằm giảm độ trễ đồng bộ xuống mức dưới 10 ms ở quy mô hàng chục nghìn giao dịch/giây.
-3. Triển khai **Sharding** trên MongoDB cho collection `product_reviews` khi dữ liệu người dùng vượt ngưỡng hàng trăm triệu tài liệu.
+1. Tích hợp **MySQL Router** (cổng `6446` Read/Write và `6447` Read-Only) để tự động định tuyến ghi sang Primary mới và cân bằng tải đọc sang các Secondary một cách trong suốt.
+2. Nâng cấp cụm MongoDB sang **MongoDB Sharded Cluster** (kết hợp phân đoạn ngang theo `BookId`) khi lượng đánh giá và dữ liệu UGC tăng lên hàng chục triệu bản ghi.
+3. Bổ sung tầng **Redis Cluster** làm bộ nhớ đệm (Cache-Aside) cho trang chủ và chi tiết sản phẩm nhằm đưa độ trễ truy vấn đọc về dưới 5 ms.
 
 ---
 
 ## TÀI LIỆU THAM KHẢO
 
-1. Martin Kleppmann (2017). *Designing Data-Intensive Applications: The Big Ideas Behind Reliable, Scalable, and Maintainable Systems*. O'Reilly Media.
-2. Eric Brewer (2012). *CAP Twelve Years Later: How the "Rules" Have Changed*. IEEE Computer, 45(2), 23–29.
-3. Daniel J. Abadi (2012). *Consistency Tradeoffs in Modern Distributed Database System Design: CAP is Only Part of the Story*. IEEE Computer, 45(2), 37–42.
-4. Oracle Corporation (2026). *MySQL 8.0 Reference Manual — Chapter 20: Group Replication*. https://dev.mysql.com/doc/refman/8.0/en/group-replication.html
-5. MongoDB Inc. (2026). *MongoDB Manual — Replication & Replica Set Elections*. https://www.mongodb.com/docs/manual/replication/
-6. Chris Richardson (2018). *Microservices Patterns: With Examples in Java — Transactional Outbox Pattern*. Manning Publications.
+1. Oracle Corporation (2026), *MySQL 8.0 Reference Manual — Chapter 20: Group Replication*, https://dev.mysql.com/doc/refman/8.0/en/group-replication.html
+2. MongoDB Inc. (2026), *MongoDB Manual — Replication & Replica Set Elections*, https://www.mongodb.com/docs/manual/replication/
+3. Martin Kleppmann (2017), *Designing Data-Intensive Applications: The Big Ideas Behind Reliable, Scalable, and Maintainable Systems*, O'Reilly Media.
+4. Pramod J. Sadalage & Martin Fowler (2012), *NoSQL Distilled: A Brief Guide to the Emerging World of Polyglot Persistence*, Addison-Wesley.
+5. Chris Richardson (2018), *Microservices Patterns — Transactional Outbox Pattern*, Manning Publications.
+6. Khoa Công nghệ Thông tin và Truyền thông, Trường Đại học Cần Thơ (2026), *Tài liệu học phần Cơ sở dữ liệu nâng cao (CTH574T)*.

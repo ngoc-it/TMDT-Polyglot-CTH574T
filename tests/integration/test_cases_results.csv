@@ -1,0 +1,21 @@
+tc_id,module,test_case,status,duration_ms,detail,timestamp_utc
+TC-01,Cluster_API,Health API (MySQL GR + MongoDB rs0),PASS,13.1,MySQL=UP (ONLINE - GROUP_REPL (PRIMARY:ONLINE)) | Mongo=UP (ONLINE - REPL_SET (rs0 - 1 node)),2026-12-15T15:05:29.268836+00:00
+TC-02,Cluster_API,Giam sat Cum 5 May (/api/admin/cluster-nodes),PASS,2071.2,"5 nodes returned, 2/5 ONLINE (1876.4 ms)",2026-12-15T15:05:31.340284+00:00
+TC-03,Cluster_API,Thong ke da mo hinh (/api/admin/dashboard),PASS,144.8,"Books=7, Reviews=4, 79.35 ms",2026-12-15T15:05:31.484395+00:00
+TC-04,Storefront,Trang chu & Tim kiem sach,PASS,2010.0,"Home=200 (34314B), Search=200",2026-12-15T15:05:33.495326+00:00
+TC-05,Storefront,Chi tiet sach da mo hinh (MySQL + MongoDB),PASS,550.8,Detail/1=200 (MySQL Book + MongoDB Reviews),2026-12-15T15:05:34.045921+00:00
+TC-06,MongoDB_UGC,Gui danh gia + Upload anh PNG that vao MongoDB,PASS,167.8,Saved _id=10 + PNG uploaded & cleaned,2026-12-15T15:05:34.213694+00:00
+TC-07,Auth,Dang nhap sai bi chan & Dang nhap User thanh cong,PASS,217.9,Wrong password blocked; valid User login=200,2026-12-15T15:05:34.901751+00:00
+TC-08,Security,Phan quyen: User thuong bi chan vao trang Admin,PASS,59.9,User blocked from Admin (HTTP 302),2026-12-15T15:05:34.962443+00:00
+TC-09,Auth_Admin,Dang nhap Admin & mo Dashboard + ClusterMonitor,PASS,719.4,"Admin Dashboard=200, ClusterMonitor=200",2026-12-15T15:05:35.681048+00:00
+TC-10,Cart_CRUD,Gio hang: Them -> Sua so luong -> Xoa sach,PASS,898.8,Add(1) -> Update(2) -> Delete(0) verified in MySQL Carts,2026-12-15T15:05:36.694794+00:00
+TC-11,ACID_Outbox,Dat hang ACID + Payment + Tru kho + Outbox -> MongoDB,PASS,981.9,Order #5 + Payment SUCCESS + Stock-1 + Outbox PROCESSED -> Mongo,2026-12-15T15:05:37.677625+00:00
+TC-12,Order_Flow,Cap nhat trang thai don hang (Cho -> Dang giao -> Hoan tat),PASS,389.6,Order #5: Status 1 -> 2 -> 3 verified & cleaned,2026-12-15T15:05:38.066915+00:00
+TC-13,Admin_CRUD,Danh muc: Them (mo ta rong) -> Sua -> Xoa,PASS,362.8,Category Id=8: INSERT -> UPDATE -> DELETE OK,2026-12-15T15:05:38.430469+00:00
+TC-14,Admin_CRUD,Khuyen mai (Voucher): Them -> Sua -> Xoa,PASS,439.9,Voucher Id=118: INSERT -> UPDATE -> DELETE OK,2026-12-15T15:05:38.870465+00:00
+TC-15,Admin_CRUD,Van chuyen (Delivery): Them -> Sua -> Xoa,PASS,323.1,Delivery Id=5: INSERT -> UPDATE -> DELETE OK,2026-12-15T15:05:39.194084+00:00
+TC-16,Admin_CRUD,Sach (Books): Them -> Sua -> Xoa,PASS,872.9,Book Id=9: INSERT -> UPDATE -> DELETE OK,2026-12-15T15:05:40.066484+00:00
+TC-17,Admin_CRUD,Nguoi dung (Users): Xem danh sach + Khoa/Mo khoa,PASS,411.1,UserManagement=200 + Lock/Unlock toggle verified & restored,2026-12-15T15:05:40.477977+00:00
+TC-18,Admin_UI,Kiem tra HTTP 200 toan bo 13 trang quan tri Admin,PASS,950.2,All 13/13 Admin tabs returned HTTP 200,2026-12-15T15:05:41.428530+00:00
+TC-19,Mongo_Contact,Lien he (Contact): Khach gui -> Admin xem -> Xoa (MongoDB),PASS,218.7,Contact _id=1: Storefront POST -> Admin View -> Admin DELETE OK (MongoDB),2026-12-15T15:05:41.646899+00:00
+TC-20,Mongo_News,Tin tuc (News): Admin them -> Khach doc -> Sua -> Xoa (MongoDB),PASS,360.2,News _id=2: Admin INSERT -> Public View -> Admin UPDATE -> DELETE OK (MongoDB),2026-12-15T15:05:42.007378+00:00

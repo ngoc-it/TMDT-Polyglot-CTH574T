@@ -1,0 +1,301 @@
+@using System.Globalization
+@using BookStore.Models.Data
+@using BookStore.Models.Model
+@using Newtonsoft.Json
+@using System.Security.Claims
+@using static BookStore.Constant.Enumerations
+@inject IHttpContextAccessor HttpContextAccessor
+@{
+    ViewData["Title"] = "Chi tiết";
+}
+
+@section css {
+    <!-- Libraries Stylesheet -->
+    <link href="~/lib/owlcarousel/assets/owl.carousel.min.css" rel="stylesheet">
+}
+
+<!-- Shop Detail Start -->
+<div class="container-fluid py-5">
+    <div class="row px-xl-5">
+        <div class="col-lg-4 pb-5">
+            <div id="product-carousel" class="carousel slide" data-ride="carousel">
+                <div class="carousel-inner carousel-img border">
+                    <div class="carousel-item w-100 h-100 active">
+                        <img class="w-100 h-100 object-fit-contain" src="/uploads/@ViewBag.Book.BookImage" alt="Ảnh bìa sách">
+                    </div>
+                    @if (!string.IsNullOrEmpty(ViewBag.Book.InfoImage))
+                    {
+                        var images = ViewBag.Book.InfoImage.Split(";");
+                        foreach (string image in images)
+                        {
+                            <div class="carousel-item w-100 h-100">
+                                <img class="w-100 h-100 object-fit-contain" src="/uploads/@image" alt="Ảnh sách">
+                            </div>
+                        }
+                    }
+                </div>
+                <a class="carousel-control-prev" href="#product-carousel" data-slide="prev">
+                    <i class="fa fa-2x fa-angle-left text-dark"></i>
+                </a>
+                <a class="carousel-control-next" href="#product-carousel" data-slide="next">
+                    <i class="fa fa-2x fa-angle-right text-dark"></i>
+                </a>
+            </div>
+        </div>
+
+        <div class="col-lg-8 pb-5">
+            <h3 class="font-weight-semi-bold">@ViewBag.Book.BookName</h3>
+            <div class="d-flex mb-3">
+                <small class="pt-1">Đã bán @ViewBag.Book.SoldQuantity</small>
+            </div>
+            <div class="d-flex">
+                <h3 class="font-weight-semi-bold mb-4">@(@ViewBag.Book.PriceDiscount.ToString("#,##0")) đ</h3>
+                @if (@ViewBag.Book.PriceDiscount != null)
+                {
+                    <h3 class="text-muted ml-4"><del>@(string.Concat(((int)@ViewBag.Book.Price).ToString("#,##0"), " đ"))</del></h3>
+                }
+            </div>
+            <div class="d-flex">
+                <p class="text-dark font-weight-medium mb-0 mr-3">Mã sách:</p>
+                <p>@ViewBag.Book.BookId</p>
+            </div>
+            <div class="d-flex">
+                <p class="text-dark font-weight-medium mb-0 mr-3">Danh mục:</p>
+                <p>@ViewBag.Book.CategoryName</p>
+            </div>
+            <div class="d-flex">
+                <p class="text-dark font-weight-medium mb-0 mr-3">Tác giả:</p>
+                <p>@(string.IsNullOrEmpty(@ViewBag.Book.Author) ? "-" : @ViewBag.Book.Author)</p>
+            </div>
+            <div class="d-flex">
+                <p class="text-dark font-weight-medium mb-0 mr-3">Nhà xuất bản:</p>
+                <p>@(string.IsNullOrEmpty(@ViewBag.Book.Publisher) ? "-" : @ViewBag.Book.Publisher)</p>
+            </div>
+            
+            <div class="d-flex m-0">
+                <small>@ViewBag.Book.Quantity sản phẩm có sẵn</small>
+            </div>
+            <form id="ctnAddCart" action="/cart/addtocart">
+                <div class="d-flex align-items-center mb-4 pt-1">
+                    <input type="number" class="d-none" name="bookId" value="@ViewBag.Book.Id">
+                    <div class="input-group quantity mr-3" style="width: 130px;">
+                        <div class="input-group-btn">
+                            <button type="button" class="btn btn-primary btn-minus" max-quantity="@ViewBag.Book.Quantity">
+                                <i class="fa fa-minus"></i>
+                            </button>
+                        </div>
+                        <input type="number" class="form-control bg-secondary text-center" name="quantity" value="1">
+                        <div class="input-group-btn">
+                            <button type="button" class="btn btn-primary btn-plus" max-quantity="@ViewBag.Book.Quantity">
+                                <i class="fa fa-plus"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary px-3"><i class="fa fa-shopping-cart mr-1"></i> Thêm vào giỏ hàng</button>
+                </div>
+            </form>
+              <div class="tab-content">
+                <div class="tab-pane fade show active" id="tab-infomation">
+                    <h4 class="mb-3">Thông tin sản phẩm</h4>
+                    <div id="book-description" class="px-3">
+                        @Html.Raw(ViewBag.Book.Description)
+                    </div>
+                </div>
+             </div>
+        </div>
+    </div>
+
+    <!-- Phan Danh Gia San Pham (MongoDB Replica Set) -->
+    @{
+        var reviews = ViewBag.BookReviews as List<BookStore.Models.Data.BookReview> ?? new List<BookStore.Models.Data.BookReview>();
+        double avgRating = reviews.Count > 0 ? Math.Round(reviews.Average(r => r.Rating), 1) : 0.0;
+    }
+    <div class="row px-xl-5 mt-5" id="reviews-section">
+        <div class="col-lg-12">
+            <div class="border rounded p-4 bg-white">
+                <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
+                    <div>
+                        <h4 class="mb-1">Đánh giá sản phẩm (@reviews.Count)</h4>
+                        <small class="text-muted">Nhận xét từ khách hàng đã mua sách</small>
+                    </div>
+                    <div class="text-right">
+                        <span class="h4 text-primary font-weight-bold">@avgRating / 5.0</span>
+                        <div class="text-warning small">
+                            @for (int s = 1; s <= 5; s++)
+                            {
+                                <i class="@(s <= Math.Round(avgRating) ? "fas" : "far") fa-star"></i>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                @if (TempData["ReviewSuccess"] != null)
+                {
+                    <div class="alert alert-success py-2">@TempData["ReviewSuccess"]</div>
+                }
+                @if (TempData["ReviewError"] != null)
+                {
+                    <div class="alert alert-danger py-2">@TempData["ReviewError"]</div>
+                }
+
+                <div class="row">
+                    <!-- Danh sach danh gia tu MongoDB -->
+                    <div class="col-md-7 mb-4">
+                        @if (reviews.Count == 0)
+                        {
+                            <p class="text-muted">Chưa có đánh giá nào cho cuốn sách này. Hãy là người đầu tiên đánh giá!</p>
+                        }
+                        else
+                        {
+                            foreach (var rev in reviews)
+                            {
+                                <div class="border-bottom pb-3 mb-3">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <strong>@rev.UserName</strong>
+                                        <small class="text-muted">@rev.CreatedDate.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</small>
+                                    </div>
+                                    <div class="text-warning small my-1">
+                                        @for (int s = 1; s <= 5; s++)
+                                        {
+                                            <i class="@(s <= rev.Rating ? "fas" : "far") fa-star"></i>
+                                        }
+                                    </div>
+                                    <p class="mb-2">@rev.Comment</p>
+
+                                    @if (rev.Images != null && rev.Images.Count > 0)
+                                    {
+                                        <div class="d-flex flex-wrap mb-2" style="gap: 8px;">
+                                            @foreach (var img in rev.Images)
+                                            {
+                                                <img src="@img" alt="Ảnh đánh giá" class="img-thumbnail" style="width: 80px; height: 80px; object-fit: cover;" />
+                                            }
+                                        </div>
+                                    }
+
+                                    @if (rev.Replies != null && rev.Replies.Count > 0)
+                                    {
+                                        foreach (var rep in rev.Replies)
+                                        {
+                                            <div class="bg-light border-left border-primary pl-3 py-2 mt-2 small">
+                                                <strong class="text-primary">@rep.Sender:</strong> @rep.Comment
+                                            </div>
+                                        }
+                                    }
+                                </div>
+                            }
+                        }
+                    </div>
+
+                    <!-- Form gui danh gia moi -->
+                    <div class="col-md-5">
+                        <h5 class="mb-3">Viết đánh giá của bạn</h5>
+                        <form method="post" action="/Home/AddReview" enctype="multipart/form-data">
+                            <input type="hidden" name="bookId" value="@ViewBag.Book.Id" />
+                            <div class="form-group">
+                                <label>Tên hiển thị</label>
+                                <input type="text" name="userName" class="form-control"
+                                       value="@(User.Identity?.IsAuthenticated == true ? User.Identity.Name : "")"
+                                       placeholder="Nhập tên của bạn" required />
+                            </div>
+                            <div class="form-group">
+                                <label>Mức độ hài lòng</label>
+                                <select name="rating" class="form-control">
+                                    <option value="5">5 sao - Rất hài lòng</option>
+                                    <option value="4">4 sao - Hài lòng</option>
+                                    <option value="3">3 sao - Bình thường</option>
+                                    <option value="2">2 sao - Chưa tốt</option>
+                                    <option value="1">1 sao - Rất tệ</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Nội dung nhận xét *</label>
+                                <textarea name="comment" rows="3" class="form-control" placeholder="Chia sẻ cảm nhận về cuốn sách..." required></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label>Thêm hình ảnh (tùy chọn, tối đa 5 ảnh)</label>
+                                <input type="file" name="imageFiles" id="review-image-input" class="form-control-file" accept="image/*" multiple />
+                                <div id="review-image-preview" class="d-flex flex-wrap mt-2" style="gap: 8px;"></div>
+                            </div>
+                            <button type="submit" class="btn btn-primary px-4">Gửi đánh giá</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Shop Detail End -->
+<!-- Products Start -->
+<div class="container-fluid py-5">
+    <div class="text-center mb-4">
+        <h2 class="section-title px-5"><span class="px-2">Sách liên quan</span></h2>
+    </div>
+    <div class="row px-xl-5">
+        <div class="col">
+            <div class="owl-carousel related-carousel">
+                @{
+                    if (ViewBag.RelatedBooks != null && ViewBag.RelatedBooks.Count > 0)
+                    {
+                        foreach (var book in ViewBag.RelatedBooks)
+                        {
+                            <div class="card product-item border-0" style="cursor:pointer;" onclick="window.location.href='/home/detail?id=@book.Id'">
+                                <div class="card-header product-img position-relative overflow-hidden bg-transparent border p-0">
+                                    <img class="img-fluid w-100 h-100 object-fit-contain" src="/uploads/@book.BookImage" alt="Ảnh bìa sách">
+                                </div>
+                                <div class="card-body border-left border-right text-center p-0 pt-4 pb-3">
+                                    <h6 class="text-truncate px-2 mb-3">@book.BookName</h6>
+                                    <div class="d-flex justify-content-center">
+
+                                        @if (book.PriceDiscount != null)
+                                        {
+                                            <h6>@(book.PriceDiscount.ToString("#,##0")) đ</h6>
+                                            <h6 class="text-muted ml-2"><del>@(string.Concat(((int)book.Price).ToString("#,##0"), " đ"))</del></h6>
+                                        }
+                                        else
+                                        {
+                                            <h6>@(book.Price.ToString("#,##0")) đ</h6>
+                                        }
+                                    </div>
+                                    <div class="sold-number pr-2">Đã bán @book.SoldQuantity</div>
+                                </div>
+                                <div class="card-footer d-flex justify-content-between bg-light border">
+                                    <a href="/home/detail?id=@book.Id" class="btn btn-sm text-dark p-0"><i class="fas fa-eye text-primary mr-1"></i>Xem</a>
+                                    <a href="/cart/addtocart?bookId=@book.Id" onclick="event.stopPropagation();" class="btn btn-sm text-dark p-0"><i class="fas fa-shopping-cart text-primary mr-1"></i>Thêm vào giỏ hàng</a>
+                                </div>
+                            </div>
+                        }
+                    }
+                }
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Products End -->
+
+@section scripts {
+    <script src="~/lib/owlcarousel/owl.carousel.min.js"></script>
+    <script src="~/js/main.js"></script>
+    <script>
+        (function () {
+            var input = document.getElementById("review-image-input");
+            var preview = document.getElementById("review-image-preview");
+            if (!input || !preview) return;
+            input.addEventListener("change", function () {
+                preview.innerHTML = "";
+                Array.from(input.files || []).slice(0, 5).forEach(function (file) {
+                    var reader = new FileReader();
+                    reader.onload = function (e) {
+                        var img = document.createElement("img");
+                        img.src = e.target.result;
+                        img.className = "img-thumbnail";
+                        img.style.width = "64px";
+                        img.style.height = "64px";
+                        img.style.objectFit = "cover";
+                        preview.appendChild(img);
+                    };
+                    reader.readAsDataURL(file);
+                });
+            });
+        })();
+    </script>
+}

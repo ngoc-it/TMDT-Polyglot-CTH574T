@@ -9,9 +9,19 @@ __pycache__/
 *.py[cod]
 *$py.class
 
+# Agent skills, rules & local tool configs (DO NOT PUSH)
+.agents/
+AGENTS.md
+external/
+
 # Environment variables
 .env
+.env.*
 .env.local
+
+# Archives & local backups
+*.zip
+*.bak
 
 # Database local data
 *.log
@@ -20,3 +30,10 @@ __pycache__/
 # IDE
 .vscode/
 .idea/
+.vs/
+
+# .NET build artifacts
+bin/
+obj/
+*.user
+*.suo

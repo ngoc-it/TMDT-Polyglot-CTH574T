@@ -41,6 +41,10 @@ if ($nodeNum -lt 1 -or $nodeNum -gt 9) {
 
 $localIpInput = Read-Host "Nhap IP LAN cua may nay [Mac dinh: $detectedIp]"
 if ([string]::IsNullOrWhiteSpace($localIpInput)) { $localIp = $detectedIp } else { $localIp = $localIpInput.Trim() }
+if ($localIp -match ",") {
+    Write-Host "[LOI] O nay CHI nhap 1 IP duy nhat cua may nay (vi du: $detectedIp), KHONG dan danh sach nhieu IP!" -ForegroundColor Red
+    exit 1
+}
 
 Write-Host ""
 Write-Host "Nhap danh sach IP cua TAT CA cac may MySQL trong cum (cach nhau boi dau phay)." -ForegroundColor Yellow
@@ -110,6 +114,7 @@ $grConfig = @"
 
 $markerStart
 bind-address = 0.0.0.0
+report_host = "${localIp}"
 binlog_format = ROW
 gtid_mode = ON
 enforce_gtid_consistency = ON
@@ -127,6 +132,7 @@ loose-group_replication_single_primary_mode = ON
 loose-group_replication_enforce_update_everywhere_checks = OFF
 loose-group_replication_local_address = "${localIp}:33061"
 loose-group_replication_group_seeds = "$groupSeeds"
+loose-group_replication_ip_allowlist = "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,127.0.0.1/8"
 loose-group_replication_member_weight = $memberWeight
 $markerEnd
 "@

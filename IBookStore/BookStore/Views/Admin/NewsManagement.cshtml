@@ -1,0 +1,181 @@
+@using BookStore.Constant;
+@using BookStore.Models.Data;
+@using BookStore.Models.Model;
+@using X.PagedList.Mvc.Core;
+@model PagingModel<News>
+
+@{
+    ViewData["Title"] = "Quản lý tin tức";
+    ViewData["HeaderTitle"] = "QUẢN LÝ TIN TỨC";
+    Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
+    ViewBag.Menu = 10;
+}
+
+@if (ViewBag.ToastType != null && ViewBag.ToastType != Constants.None)
+{
+    <div class="alert @(ViewBag.ToastType == Constants.Success ? "alert-success" : "alert-danger") alert-dismissible fade show" role="alert">
+        @ViewBag.ToastMessage
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="d-flex justify-content-end align-items-center pb-3">
+    <button type="button" class="btn btn-primary" data-bs-toggle="modal" onclick="addNews()"
+            data-bs-target="#newsModal" style="height: fit-content;">
+        Thêm mới
+    </button>
+</div>
+
+<div class="card">
+    <div class="table-responsive text-nowrap">
+        <table class="table table-hover">
+            <thead>
+                <tr>
+                    <th>Ảnh bìa</th>
+                    <th>Tiêu đề</th>
+                    <th>Tóm tắt</th>
+                    <th>Ngày đăng</th>
+                    <th class="action">Hành động</th>
+                </tr>
+            </thead>
+            <tbody class="table-border-bottom-0">
+                @if (Model.DataPaging != null && Model.DataPaging.Any())
+                {
+                    foreach (var item in Model.DataPaging)
+                    {
+                        <tr>
+                            <td>
+                                <img src="~/uploads/@item.NewsImage" alt="@item.Title" class="rounded" style="width: 64px; height: 44px; object-fit: cover;" />
+                            </td>
+                            <td style="max-width: 260px; white-space: normal;"><strong>@item.Title</strong></td>
+                            <td style="max-width: 320px; white-space: normal;">@item.Summary</td>
+                            <td>@item.CreatedDate.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                            <td class="action">
+                                <div class="d-flex h-100">
+                                    <a class="h-100 w-px-30" style="cursor:pointer;" onclick="editNews(@item.Id)" title="Sửa"><i class="bx bx-edit-alt me-1"></i></a>
+                                    <a class="h-100 w-px-30" style="cursor:pointer;" onclick="deleteNews(@item.Id)" title="Xóa"><i class="bx bx-trash me-1"></i></a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr class="empty-table">
+                        <td colspan="5">
+                            <div class="ctn-empty-table w-100 my-5 text-center">
+                                <img src="~/img/empty_data_icon.png" class="w-px-100" />
+                                <div>Không có dữ liệu</div>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="d-flex justify-content-between align-items-center p-3">
+        <div>Tổng số: <strong>@Model.TotalRecord</strong> bản ghi</div>
+        @if (Model.DataPaging != null && Model.DataPaging.PageCount > 1)
+        {
+            @Html.PagedListPager(Model.DataPaging, page => Url.Action("NewsManagement", new { pageIndex = page }),
+                new PagedListRenderOptions
+                {
+                    LiElementClasses = new[] { "page-item" },
+                    PageClasses = new[] { "page-link" }
+                })
+        }
+    </div>
+</div>
+
+<!-- Modal Thêm / Sửa Tin tức -->
+<div class="modal fade" id="newsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <form asp-controller="Admin" asp-action="SaveNews" method="post" enctype="multipart/form-data">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="newsModalLabel">Thêm tin tức mới</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="newsId" name="Id" value="0" />
+                    <input type="hidden" id="newsImageHidden" name="NewsImage" value="1797144920_book1.jpg" />
+
+                    <div class="mb-3">
+                        <label class="form-label">Tiêu đề <span class="text-danger">*</span></label>
+                        <input type="text" id="newsTitle" name="Title" maxlength="255" class="form-control" required placeholder="Nhập tiêu đề bài viết" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Tóm tắt <span class="text-danger">*</span></label>
+                        <input type="text" id="newsSummary" name="Summary" maxlength="255" class="form-control" required placeholder="Nhập mô tả ngắn" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Ảnh bìa (tải ảnh mới hoặc giữ ảnh mặc định)</label>
+                        <input type="file" id="newsImageFile" name="imageFile" accept="image/*" class="form-control" />
+                        <div class="mt-2" id="newsPreviewWrap" style="display:none;">
+                            <img id="newsPreviewImg" src="" alt="Preview" class="rounded border" style="max-height: 110px;" />
+                        </div>
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label">Nội dung chi tiết <span class="text-danger">*</span></label>
+                        <textarea id="newsContent" name="Content" rows="6" class="form-control" required placeholder="Nhập nội dung bài viết..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+                    <button type="submit" class="btn btn-primary">Lưu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section scripts {
+    <script>
+        function addNews() {
+            $('#newsModalLabel').text('Thêm tin tức mới');
+            $('#newsId').val(0);
+            $('#newsTitle').val('');
+            $('#newsSummary').val('');
+            $('#newsContent').val('');
+            $('#newsImageHidden').val('1797144920_book1.jpg');
+            $('#newsImageFile').val('');
+            $('#newsPreviewWrap').hide();
+        }
+
+        function editNews(id) {
+            $.get('/admin/newsbyid?id=' + id, function (data) {
+                if (!data) return;
+                $('#newsModalLabel').text('Cập nhật tin tức');
+                $('#newsId').val(data.id);
+                $('#newsTitle').val(data.title);
+                $('#newsSummary').val(data.summary);
+                $('#newsContent').val(data.content);
+                $('#newsImageHidden').val(data.newsImage || '1797144920_book1.jpg');
+                $('#newsImageFile').val('');
+                if (data.newsImage) {
+                    $('#newsPreviewImg').attr('src', '/uploads/' + data.newsImage);
+                    $('#newsPreviewWrap').show();
+                } else {
+                    $('#newsPreviewWrap').hide();
+                }
+                const modal = new bootstrap.Modal(document.getElementById('newsModal'));
+                modal.show();
+            });
+        }
+
+        function deleteNews(id) {
+            if (confirm('Bạn có chắc muốn xóa bài tin tức này không?')) {
+                $.ajax({
+                    url: '/admin/deletenews?id=' + id,
+                    type: 'DELETE',
+                    success: function (data) {
+                        window.location.href = data.redirectToUrl || '/admin/newsmanagement';
+                    },
+                    error: function () {
+                        alert('Có lỗi xảy ra khi xóa tin tức.');
+                    }
+                });
+            }
+        }
+    </script>
+}

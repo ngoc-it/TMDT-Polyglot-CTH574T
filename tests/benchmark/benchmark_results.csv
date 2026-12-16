@@ -1,0 +1,11 @@
+timestamp_utc,category,test_name,target,samples,avg_ms,p50_ms,p95_ms,min_ms,max_ms,rps
+2026-12-13T15:19:16.469395+00:00,MySQL_Read,MySQL Read (PC1 Primary Local),10.179.137.150,40,0.18,0.09,0.71,0.08,1.15,5442.32
+2026-12-13T15:19:16.977537+00:00,MySQL_Read,MySQL Read (PC2 Secondary ZeroTier),10.179.137.14,15,21.46,18.28,34.73,16.58,41.93,46.58
+2026-12-13T15:19:21.545536+00:00,MySQL_Write,MySQL 3-Node Paxos Write (INSERT+COMMIT),10.179.137.150,12,42.19,42.38,47.05,35.66,47.95,23.65
+2026-12-13T15:19:30.415738+00:00,Replication_Lag,MySQL Replication Lag (PC1 -> 10.179.137.14),10.179.137.150->10.179.137.14,8,274.63,153.57,847.64,31.92,1063.61,3.64
+2026-12-13T15:19:30.484445+00:00,MongoDB_Read,MongoDB Aggregation (PC1 Primary Local),10.179.137.150,40,0.72,0.64,1.03,0.53,2.59,1394.8
+2026-12-13T15:19:44.537113+00:00,MongoDB_Read,MongoDB Aggregation (Secondary 10.179.137.99),10.179.137.99,12,555.7,537.06,636.49,524.33,710.17,1.8
+2026-12-13T15:20:01.832543+00:00,Replication_Lag,MongoDB Replication Lag (PC1 -> 10.179.137.99),10.179.137.150->10.179.137.99,8,536.12,533.06,554.43,526.03,560.25,1.87
+2026-12-13T15:20:02.305039+00:00,Polyglot_API,HTTP Cluster Health (/api/health),http://127.0.0.1:5000/api/health,15,28.42,31.47,39.85,10.42,40.66,35.19
+2026-12-13T15:20:02.946489+00:00,Polyglot_API,HTTP Polyglot Dashboard (/api/admin/dashboard),http://127.0.0.1:5000/api/admin/dashboard,15,40.78,34.9,68.83,21.31,70.49,24.52
+2026-12-13T15:20:03.512656+00:00,Polyglot_API,HTTP Product Detail Polyglot (/Home/Detail/1),http://127.0.0.1:5000/Home/Detail/1,15,33.03,26.72,63.79,13.84,72.79,30.27

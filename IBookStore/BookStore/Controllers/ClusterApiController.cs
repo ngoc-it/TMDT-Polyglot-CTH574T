@@ -215,39 +215,56 @@ namespace BookStore.Controllers
         {
             var sw = Stopwatch.StartNew();
 
-            // 1. Live MySQL Group Replication members
+            // 1. Live MySQL Group Replication members (fallback sang PC2/PC3 neu PC1 MySQL dang tat)
             var mysqlMembers = new List<object>();
             var mysqlOnlineCount = 0;
-            try
+            var localMysqlUp = false;
+            var baseMySqlConn = _db.Database.GetConnectionString();
+            var mysqlCandidates = new[] { "127.0.0.1", "10.179.137.14", "10.179.137.70" };
+            foreach (var candidateHost in mysqlCandidates)
             {
-                await _db.Database.OpenConnectionAsync();
-                using var cmd = _db.Database.GetDbConnection().CreateCommand();
-                cmd.CommandText = @"
-                    SELECT MEMBER_HOST, MEMBER_PORT, MEMBER_STATE, MEMBER_ROLE, MEMBER_VERSION
-                    FROM performance_schema.replication_group_members
-                    ORDER BY MEMBER_ROLE ASC, MEMBER_HOST ASC;";
-                using var reader = await cmd.ExecuteReaderAsync();
-                while (await reader.ReadAsync())
+                if (string.IsNullOrWhiteSpace(baseMySqlConn)) break;
+                try
                 {
-                    var rawHost = reader.IsDBNull(0) ? "" : reader.GetString(0);
-                    var displayHost = rawHost.Equals("MSI", StringComparison.OrdinalIgnoreCase)
-                        ? "10.179.137.14"
-                        : rawHost;
-                    var state = reader.IsDBNull(2) ? "OFFLINE" : reader.GetString(2);
-                    if (state == "ONLINE") mysqlOnlineCount++;
-                    mysqlMembers.Add(new
+                    var cb = new MySqlConnectionStringBuilder(baseMySqlConn)
                     {
-                        host = displayHost,
-                        port = reader.IsDBNull(1) ? 3306 : reader.GetInt32(1),
-                        state,
-                        role = reader.IsDBNull(3) ? "" : reader.GetString(3),
-                        version = reader.IsDBNull(4) ? "" : reader.GetString(4)
-                    });
+                        Server = candidateHost,
+                        ConnectionTimeout = 2,
+                        DefaultCommandTimeout = 3
+                    };
+                    await using var conn = new MySqlConnection(cb.ConnectionString);
+                    await conn.OpenAsync();
+                    if (candidateHost == "127.0.0.1") localMysqlUp = true;
+
+                    await using var cmd = conn.CreateCommand();
+                    cmd.CommandText = @"
+                        SELECT MEMBER_HOST, MEMBER_PORT, MEMBER_STATE, MEMBER_ROLE, MEMBER_VERSION
+                        FROM performance_schema.replication_group_members
+                        ORDER BY MEMBER_ROLE ASC, MEMBER_HOST ASC;";
+                    await using var reader = await cmd.ExecuteReaderAsync();
+                    while (await reader.ReadAsync())
+                    {
+                        var rawHost = reader.IsDBNull(0) ? "" : reader.GetString(0);
+                        var displayHost = rawHost.Equals("MSI", StringComparison.OrdinalIgnoreCase)
+                            ? "10.179.137.14"
+                            : rawHost;
+                        var state = reader.IsDBNull(2) ? "OFFLINE" : reader.GetString(2);
+                        if (state == "ONLINE") mysqlOnlineCount++;
+                        mysqlMembers.Add(new
+                        {
+                            host = displayHost,
+                            port = reader.IsDBNull(1) ? 3306 : reader.GetInt32(1),
+                            state,
+                            role = reader.IsDBNull(3) ? "" : reader.GetString(3),
+                            version = reader.IsDBNull(4) ? "" : reader.GetString(4)
+                        });
+                    }
+                    break;
                 }
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Could not query MySQL GR members");
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Could not query MySQL GR members from {Host}", candidateHost);
+                }
             }
 
             // 2. Live MongoDB Replica Set rs0 members
@@ -298,7 +315,7 @@ namespace BookStore.Controllers
                     // Avoid raw TCP probes on local MySQL 3306 (triggers MySQL max_connect_errors)
                     if (spec.Id == "PC1" && p == 3306)
                     {
-                        return new { port = p, open = mysqlOnlineCount > 0, latency_ms = 0.5 };
+                        return new { port = p, open = localMysqlUp, latency_ms = localMysqlUp ? 0.5 : -1 };
                     }
                     var (open, ms) = await ProbePortAsync(spec.Ip, p);
                     return new { port = p, open, latency_ms = ms };
@@ -343,10 +360,15 @@ namespace BookStore.Controllers
 
             var nodes = await Task.WhenAll(nodeTasks);
 
-            // 4. Polyglot quick counts
-            var totalBooks = await _db.Books.CountAsync(b => b.IsActive);
-            var totalOrders = await _db.Orders.CountAsync();
-            var pendingOutbox = await _db.OutboxEvents.CountAsync(o => o.Status == "PENDING");
+            // 4. Polyglot quick counts (tu dong dung nut MySQL dang song qua _db)
+            int totalBooks = 0, totalOrders = 0, pendingOutbox = 0;
+            try
+            {
+                totalBooks = await _db.Books.CountAsync(b => b.IsActive);
+                totalOrders = await _db.Orders.CountAsync();
+                pendingOutbox = await _db.OutboxEvents.CountAsync(o => o.Status == "PENDING");
+            }
+            catch { }
             long totalReviews = 0;
             long catalogSynced = 0;
             try
@@ -545,7 +567,8 @@ namespace BookStore.Controllers
                 var pc4Online = pc4Task.Result;
                 var pc5Online = pc5Task.Result;
 
-                var adminDb = _mongo.Client.GetDatabase("admin");
+                var directClient = new MongoClient("mongodb://127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=3000");
+                var adminDb = directClient.GetDatabase("admin");
                 var statusDoc = await adminDb.RunCommandAsync<BsonDocument>(new BsonDocument("replSetGetStatus", 1));
                 var myState = statusDoc.Contains("myState") ? statusDoc["myState"].ToInt32() : 0; // 1 = PRIMARY
 

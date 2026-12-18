@@ -9,14 +9,17 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddHttpContextAccessor();
 
-// 1. MySQL 8.0 Group Replication (Pomelo EF Core MySQL)
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")!;
+// 1. MySQL 8.0 Group Replication (tu dong chuyen sang PRIMARY moi khi PC1 tat)
+var baseConnectionString = builder.Configuration.GetConnectionString("DefaultConnection")!;
+var mysqlResolver = new MySqlClusterResolver(baseConnectionString);
+builder.Services.AddSingleton(mysqlResolver);
 var mysqlVersion = new MySqlServerVersion(new Version(8, 0, 46));
-builder.Services.AddDbContext<AppDbContext>(options =>
+builder.Services.AddDbContext<AppDbContext>((sp, options) =>
 {
-    options.UseMySql(connectionString, mysqlVersion, mySqlOptions =>
+    var activeConnStr = sp.GetRequiredService<MySqlClusterResolver>().ResolveActiveConnectionString();
+    options.UseMySql(activeConnStr, mysqlVersion, mySqlOptions =>
     {
-        mySqlOptions.EnableRetryOnFailure(maxRetryCount: 3, maxRetryDelay: TimeSpan.FromSeconds(2), errorNumbersToAdd: null);
+        mySqlOptions.EnableRetryOnFailure(maxRetryCount: 2, maxRetryDelay: TimeSpan.FromSeconds(1), errorNumbersToAdd: null);
     });
 });
 
@@ -75,8 +78,17 @@ builder.Services.AddHostedService<OutboxBackgroundService>();
 
 var app = builder.Build();
 
-// Khoi tao CSDL MySQL + MongoDB va du lieu mau neu trong
-await DbInitializer.SeedAsync(app.Services);
+// Khoi tao CSDL MySQL + MongoDB va du lieu mau neu trong (tu dong dung nut MySQL PRIMARY dang song)
+try
+{
+    var initialHost = mysqlResolver.ResolveActiveConnectionString();
+    Console.WriteLine($"[INFO] MySQL Active Node: {mysqlResolver.ActiveHost}");
+    await DbInitializer.SeedAsync(app.Services);
+}
+catch (Exception ex)
+{
+    Console.WriteLine($"[WARN] Bo qua DbInitializer.SeedAsync do CSDL chua san sang: {ex.Message}");
+}
 
 if (!app.Environment.IsDevelopment())
 {

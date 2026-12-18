@@ -31,9 +31,9 @@ namespace BookStore.Models.Service
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogWarning(ex, "Outbox worker cycle warning");
+                    _logger.LogWarning("Outbox worker tam nghi do CSDL chua san sang: {Message}", ex.Message);
                 }
-                await Task.Delay(TimeSpan.FromSeconds(2), stoppingToken);
+                await Task.Delay(TimeSpan.FromSeconds(3), stoppingToken);
             }
         }
 

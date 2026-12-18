@@ -175,8 +175,8 @@
                     <table class="table table-hover mb-0">
                         <thead>
                             <tr>
+                                <th>Nút</th>
                                 <th>Máy chủ</th>
-                                <th>Cổng</th>
                                 <th>Vai trò</th>
                                 <th>Trạng thái</th>
                             </tr>
@@ -202,7 +202,7 @@
                     <table class="table table-hover mb-0">
                         <thead>
                             <tr>
-                                <th>STT</th>
+                                <th>Nút</th>
                                 <th>Địa chỉ</th>
                                 <th>Vai trò</th>
                                 <th>Sức khỏe</th>
@@ -237,8 +237,6 @@
                     const statusBadge = n.online
                         ? '<span class="badge bg-label-success">ONLINE</span>'
                         : '<span class="badge bg-label-danger">OFFLINE</span>';
-                    const roleBadgeClass = n.role.includes('chính') ? 'bg-label-primary' : 'bg-label-info';
-                    const roleHtml = n.online ? `<span class="badge ${roleBadgeClass}">${n.role}</span>` : '';
                     const latencyHtml = (n.online && n.latency_ms >= 0) ? `<span class="text-muted">${n.latency_ms} ms</span>` : '';
 
                     return `
@@ -255,7 +253,6 @@
                                     <div class="d-flex justify-content-between align-items-center small">
                                         <div>
                                             <span class="badge bg-label-secondary me-1">${n.ip}</span>
-                                            ${roleHtml}
                                         </div>
                                         ${latencyHtml}
                                     </div>
@@ -266,6 +263,18 @@
                 }).join('');
             }
 
+            function getNodeLabel(host) {
+                const ip = (host || '').split(':')[0];
+                const map = {
+                    '10.179.137.150': 'Node 1',
+                    '10.179.137.14': 'Node 2',
+                    '10.179.137.70': 'Node 3',
+                    '10.179.137.99': 'Node 4',
+                    '10.179.137.231': 'Node 5'
+                };
+                return map[ip] || 'Node';
+            }
+
             function renderMysqlMembers(members) {
                 const body = document.getElementById('mysqlMembersBody');
                 if (!members || !members.length) {
@@ -274,13 +283,13 @@
                 }
                 body.innerHTML = members.map(m => {
                     const roleCls = m.role === 'PRIMARY' ? 'bg-label-primary' : 'bg-label-info';
-                    const roleText = m.role === 'PRIMARY' ? 'Chính' : (m.role === 'SECONDARY' ? 'Phụ' : '-');
+                    const roleText = m.role === 'PRIMARY' ? 'PRIMARY' : (m.role === 'SECONDARY' ? 'Phụ' : '-');
                     const stateCls = m.state === 'ONLINE' ? 'bg-label-success' : (m.state === 'RECOVERING' ? 'bg-label-warning' : 'bg-label-danger');
                     const stateText = m.state === 'ONLINE' ? 'ONLINE' : (m.state === 'RECOVERING' ? 'Đang đồng bộ' : (m.state === 'ERROR' ? 'Lỗi' : m.state));
                     return `
                         <tr>
+                            <td><span class="badge bg-label-secondary">${getNodeLabel(m.host)}</span></td>
                             <td><strong>${m.host}</strong></td>
-                            <td>${m.port}</td>
                             <td><span class="badge ${roleCls}">${roleText}</span></td>
                             <td><span class="badge ${stateCls}">${stateText}</span></td>
                         </tr>
@@ -296,11 +305,11 @@
                 }
                 body.innerHTML = members.map(m => {
                     const roleCls = m.state === 'PRIMARY' ? 'bg-label-primary' : (m.healthy ? 'bg-label-info' : 'bg-label-secondary');
-                    const roleText = m.state === 'PRIMARY' ? 'Chính' : (m.state === 'SECONDARY' ? 'Phụ' : 'Mất kết nối');
+                    const roleText = m.state === 'PRIMARY' ? 'PRIMARY' : (m.state === 'SECONDARY' ? 'Phụ' : 'Ngắt kết nối');
                     const healthCls = m.healthy ? 'bg-label-success' : 'bg-label-danger';
                     return `
                         <tr>
-                            <td>#${m.id}</td>
+                            <td><span class="badge bg-label-secondary">${getNodeLabel(m.host)}</span></td>
                             <td><strong>${m.host}</strong></td>
                             <td><span class="badge ${roleCls}">${roleText}</span></td>
                             <td><span class="badge ${healthCls}">${m.healthy ? 'Tốt' : 'Ngắt'}</span></td>

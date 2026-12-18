@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MongoDB.Bson;
 using MongoDB.Driver;
+using MySqlConnector;
 
 namespace BookStore.Controllers
 {
@@ -228,11 +229,15 @@ namespace BookStore.Controllers
                 using var reader = await cmd.ExecuteReaderAsync();
                 while (await reader.ReadAsync())
                 {
+                    var rawHost = reader.IsDBNull(0) ? "" : reader.GetString(0);
+                    var displayHost = rawHost.Equals("MSI", StringComparison.OrdinalIgnoreCase)
+                        ? "10.179.137.14"
+                        : rawHost;
                     var state = reader.IsDBNull(2) ? "OFFLINE" : reader.GetString(2);
                     if (state == "ONLINE") mysqlOnlineCount++;
                     mysqlMembers.Add(new
                     {
-                        host = reader.IsDBNull(0) ? "" : reader.GetString(0),
+                        host = displayHost,
                         port = reader.IsDBNull(1) ? 3306 : reader.GetInt32(1),
                         state,
                         role = reader.IsDBNull(3) ? "" : reader.GetString(3),
@@ -280,10 +285,10 @@ namespace BookStore.Controllers
             var nodeSpecs = new[]
             {
                 new { Id = "PC1", Name = "PC1 - Kim Ngọc", Ip = "10.179.137.150", Cluster = "MySQL + MongoDB", Ports = new[] { 3306, 33061, 27017 } },
-                new { Id = "PC2", Name = "PC2 - Quoc Huy", Ip = "10.179.137.14", Cluster = "MySQL Group Replication", Ports = new[] { 3306, 33061 } },
-                new { Id = "PC3", Name = "PC3 - Minh Đức", Ip = "10.179.137.70", Cluster = "MySQL Group Replication", Ports = new[] { 3306, 33061 } },
-                new { Id = "PC4", Name = "PC4 - Cẩm Ký", Ip = "10.179.137.99", Cluster = "MongoDB Replica Set", Ports = new[] { 27017 } },
-                new { Id = "PC5", Name = "PC5 - Tấn Lộc", Ip = "10.179.137.231", Cluster = "MongoDB Replica Set", Ports = new[] { 27017 } }
+                new { Id = "PC2", Name = "PC2 - Quốc Huy", Ip = "10.179.137.14", Cluster = "Cụm MySQL", Ports = new[] { 3306, 33061 } },
+                new { Id = "PC3", Name = "PC3 - Minh Đức", Ip = "10.179.137.70", Cluster = "Cụm MySQL", Ports = new[] { 3306, 33061 } },
+                new { Id = "PC4", Name = "PC4 - Cẩm Ký", Ip = "10.179.137.99", Cluster = "Cụm MongoDB", Ports = new[] { 27017 } },
+                new { Id = "PC5", Name = "PC5 - Tấn Lộc", Ip = "10.179.137.231", Cluster = "Cụm MongoDB", Ports = new[] { 27017 } }
             };
 
             var nodeTasks = nodeSpecs.Select(async spec =>
@@ -306,19 +311,21 @@ namespace BookStore.Controllers
                 string roleLabel = "OFFLINE";
                 if (spec.Id == "PC1")
                 {
-                    roleLabel = "PRIMARY (MySQL + MongoDB)";
+                    roleLabel = "Nút chính";
                 }
-                else if (spec.Cluster.StartsWith("MySQL"))
+                else if (spec.Cluster.Contains("MySQL"))
                 {
-                    roleLabel = isOnline ? "SECONDARY (MySQL)" : "OFFLINE";
+                    roleLabel = isOnline ? "Nút phụ" : "OFFLINE";
                 }
                 else if (mongoRoleByHost.TryGetValue(spec.Ip, out var mInfo))
                 {
-                    roleLabel = mInfo.healthy ? $"{mInfo.state} (MongoDB)" : "UNREACHABLE";
+                    roleLabel = mInfo.healthy
+                        ? (mInfo.state == "PRIMARY" ? "Nút chính" : "Nút phụ")
+                        : "Mất kết nối";
                 }
                 else
                 {
-                    roleLabel = isOnline ? "STANDBY (MongoDB)" : "OFFLINE";
+                    roleLabel = isOnline ? "Chờ ghép" : "OFFLINE";
                 }
 
                 return new
@@ -373,6 +380,241 @@ namespace BookStore.Controllers
                 mysql_members = mysqlMembers,
                 mongo_members = mongoMembers
             });
+        }
+
+        [HttpPost("admin/cluster-recover-mysql")]
+        public async Task<IActionResult> RecoverMysqlCluster()
+        {
+            var baseConnStr = _db.Database.GetConnectionString();
+            if (string.IsNullOrWhiteSpace(baseConnStr))
+            {
+                return BadRequest(new { success = false, message = "Không tìm thấy chuỗi kết nối MySQL." });
+            }
+
+            var baseBuilder = new MySqlConnectionStringBuilder(baseConnStr);
+            var peers = new[]
+            {
+                new { Name = "PC2 - Quốc Huy", Ip = "10.179.137.14" },
+                new { Name = "PC3 - Minh Đức", Ip = "10.179.137.70" }
+            };
+
+            string BuildConnStr(string host, uint timeoutSec = 4)
+            {
+                var b = new MySqlConnectionStringBuilder(baseBuilder.ConnectionString)
+                {
+                    Server = host,
+                    ConnectionTimeout = timeoutSec,
+                    DefaultCommandTimeout = 12
+                };
+                return b.ConnectionString;
+            }
+
+            async Task<int> CountOnlineMembersAsync(string host)
+            {
+                await using var conn = new MySqlConnection(BuildConnStr(host, 3));
+                await conn.OpenAsync();
+                await using var cmd = conn.CreateCommand();
+                cmd.CommandText = "SELECT COUNT(*) FROM performance_schema.replication_group_members WHERE MEMBER_STATE = 'ONLINE';";
+                var res = await cmd.ExecuteScalarAsync();
+                return Convert.ToInt32(res);
+            }
+
+            async Task ExecSqlAsync(string host, params string[] statements)
+            {
+                await using var conn = new MySqlConnection(BuildConnStr(host, 4));
+                await conn.OpenAsync();
+                foreach (var sql in statements)
+                {
+                    await using var cmd = conn.CreateCommand();
+                    cmd.CommandText = sql;
+                    await cmd.ExecuteNonQueryAsync();
+                }
+            }
+
+            var steps = new List<string>();
+            try
+            {
+                var localOnline = await CountOnlineMembersAsync("127.0.0.1");
+
+                if (localOnline == 0)
+                {
+                    // Kiem tra xem co nut ngang hang nao dang ONLINE san khong (tranh split-brain)
+                    string? activePeer = null;
+                    foreach (var p in peers)
+                    {
+                        try
+                        {
+                            if (await CountOnlineMembersAsync(p.Ip) > 0)
+                            {
+                                activePeer = p.Name;
+                                break;
+                            }
+                        }
+                        catch { }
+                    }
+
+                    if (activePeer != null)
+                    {
+                        await ExecSqlAsync("127.0.0.1", "STOP GROUP_REPLICATION;", "START GROUP_REPLICATION;");
+                        steps.Add($"PC1 đã gia nhập lại cụm đang hoạt động từ {activePeer}.");
+                    }
+                    else
+                    {
+                        await ExecSqlAsync(
+                            "127.0.0.1",
+                            "STOP GROUP_REPLICATION;",
+                            "SET GLOBAL group_replication_bootstrap_group = ON;",
+                            "START GROUP_REPLICATION;",
+                            "SET GLOBAL group_replication_bootstrap_group = OFF;");
+                        steps.Add("PC1 đã khởi tạo (bootstrap) lại cụm MySQL làm PRIMARY.");
+                    }
+                }
+                else
+                {
+                    steps.Add($"PC1 đang ONLINE ({localOnline} thành viên).");
+                }
+
+                // Tu dong keo cac may thanh vien dang bat vao lai cum
+                foreach (var p in peers)
+                {
+                    try
+                    {
+                        var peerOnline = await CountOnlineMembersAsync(p.Ip);
+                        if (peerOnline > 0)
+                        {
+                            steps.Add($"{p.Name}: đã ONLINE.");
+                        }
+                        else
+                        {
+                            await ExecSqlAsync(p.Ip, "STOP GROUP_REPLICATION;", "START GROUP_REPLICATION;");
+                            steps.Add($"{p.Name}: đã gửi lệnh gia nhập lại cụm.");
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        steps.Add($"{p.Name}: bỏ qua ({ex.Message.Split('\n')[0]}).");
+                    }
+                }
+
+                await Task.Delay(2000);
+                var finalOnline = await CountOnlineMembersAsync("127.0.0.1");
+                return Ok(new
+                {
+                    success = true,
+                    online_count = finalOnline,
+                    message = $"Đã khôi phục xong cụm MySQL ({finalOnline}/3 máy ONLINE).",
+                    steps
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Loi khoi phuc cum MySQL");
+                return StatusCode(500, new
+                {
+                    success = false,
+                    message = $"Lỗi khôi phục cụm MySQL: {ex.Message}",
+                    steps
+                });
+            }
+        }
+
+        [HttpPost("admin/cluster-recover-mongo")]
+        public async Task<IActionResult> RecoverMongoCluster()
+        {
+            async Task<bool> IsPortOpenAsync(string host, int port, int timeoutMs = 2000)
+            {
+                try
+                {
+                    using var tcp = new TcpClient();
+                    var connectTask = tcp.ConnectAsync(host, port);
+                    var done = await Task.WhenAny(connectTask, Task.Delay(timeoutMs));
+                    if (done == connectTask && tcp.Connected)
+                    {
+                        return true;
+                    }
+                }
+                catch { }
+                return false;
+            }
+
+            try
+            {
+                var pc4Task = IsPortOpenAsync("10.179.137.99", 27017);
+                var pc5Task = IsPortOpenAsync("10.179.137.231", 27017);
+                await Task.WhenAll(pc4Task, pc5Task);
+                var pc4Online = pc4Task.Result;
+                var pc5Online = pc5Task.Result;
+
+                var adminDb = _mongo.Client.GetDatabase("admin");
+                var statusDoc = await adminDb.RunCommandAsync<BsonDocument>(new BsonDocument("replSetGetStatus", 1));
+                var myState = statusDoc.Contains("myState") ? statusDoc["myState"].ToInt32() : 0; // 1 = PRIMARY
+
+                var cfgRes = await adminDb.RunCommandAsync<BsonDocument>(new BsonDocument("replSetGetConfig", 1));
+                var cfg = cfgRes["config"].AsBsonDocument;
+                cfg["version"] = cfg["version"].ToInt32() + 1;
+
+                string mode;
+                if (pc4Online || pc5Online)
+                {
+                    cfg["members"] = new BsonArray
+                    {
+                        new BsonDocument { { "_id", 0 }, { "host", "10.179.137.150:27017" }, { "priority", 2 } },
+                        new BsonDocument { { "_id", 1 }, { "host", "10.179.137.99:27017" },  { "priority", 1 } },
+                        new BsonDocument { { "_id", 2 }, { "host", "10.179.137.231:27017" }, { "priority", 1 } }
+                    };
+                    var reconfigCmd = new BsonDocument("replSetReconfig", cfg);
+                    if (myState != 1)
+                    {
+                        reconfigCmd["force"] = true;
+                    }
+                    await adminDb.RunCommandAsync<BsonDocument>(reconfigCmd);
+                    mode = "CLUSTER_3_NODES";
+                }
+                else
+                {
+                    cfg["members"] = new BsonArray
+                    {
+                        new BsonDocument { { "_id", 0 }, { "host", "10.179.137.150:27017" }, { "priority", 2 } }
+                    };
+                    var reconfigCmd = new BsonDocument
+                    {
+                        { "replSetReconfig", cfg },
+                        { "force", true }
+                    };
+                    await adminDb.RunCommandAsync<BsonDocument>(reconfigCmd);
+                    mode = "SOLO_PC1";
+                }
+
+                await Task.Delay(2500);
+                var afterStatus = await adminDb.RunCommandAsync<BsonDocument>(new BsonDocument("replSetGetStatus", 1));
+                var membersArr = afterStatus["members"].AsBsonArray;
+                var healthyCount = membersArr.Count(m => m.AsBsonDocument["health"].ToDouble() >= 1.0);
+                var primaryHost = membersArr
+                    .Select(m => m.AsBsonDocument)
+                    .FirstOrDefault(m => m["stateStr"].AsString == "PRIMARY")?["name"].AsString ?? "Đang bầu chọn";
+
+                var msg = mode == "CLUSTER_3_NODES"
+                    ? $"Đã ghép cụm MongoDB rs0 ({healthyCount}/3 máy HEALTHY, PRIMARY: {primaryHost})."
+                    : $"PC4 & PC5 đang tắt — đã chuyển tạm MongoDB rs0 về chế độ 1 máy PC1 (PRIMARY: {primaryHost}) để ghi bình thường.";
+
+                return Ok(new
+                {
+                    success = true,
+                    mode,
+                    healthy_count = healthyCount,
+                    primary = primaryHost,
+                    message = msg
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Loi khoi phuc cum MongoDB");
+                return StatusCode(500, new
+                {
+                    success = false,
+                    message = $"Lỗi khôi phục cụm MongoDB: {ex.Message}"
+                });
+            }
         }
     }
 }

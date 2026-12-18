@@ -1,0 +1,65 @@
+[
+  {
+    "_id": 1,
+    "book_name": "Designing Data-Intensive Applications",
+    "last_synced_at": {
+      "$date": "2026-12-16T04:48:51.130Z"
+    },
+    "price": 650000,
+    "total_sold": 14
+  },
+  {
+    "_id": 2,
+    "book_name": "High Performance MySQL (4th Edition)",
+    "last_synced_at": {
+      "$date": "2026-12-16T04:48:51.214Z"
+    },
+    "price": 540000,
+    "total_sold": 9
+  },
+  {
+    "_id": 3,
+    "book_name": "MongoDB: The Definitive Guide",
+    "last_synced_at": {
+      "$date": "2026-12-16T04:48:51.219Z"
+    },
+    "price": 480000,
+    "total_sold": 7
+  },
+  {
+    "_id": 4,
+    "book_name": "Nha Gia Kim",
+    "last_synced_at": {
+      "$date": "2026-12-16T04:48:51.224Z"
+    },
+    "price": 95000,
+    "total_sold": 25
+  },
+  {
+    "_id": 5,
+    "book_name": "Tu Tot Den Vi Dai (Good to Great)",
+    "last_synced_at": {
+      "$date": "2026-12-16T04:48:51.230Z"
+    },
+    "price": 165000,
+    "total_sold": 15
+  },
+  {
+    "_id": 7,
+    "book_name": "Designing Data-Intensive ",
+    "last_synced_at": {
+      "$date": "2026-12-16T04:48:51.234Z"
+    },
+    "total_sold": 2,
+    "price": 500000
+  },
+  {
+    "_id": 8,
+    "book_name": "Deep Learning",
+    "last_synced_at": {
+      "$date": "2026-12-16T04:48:51.240Z"
+    },
+    "price": 250000,
+    "total_sold": 0
+  }
+]

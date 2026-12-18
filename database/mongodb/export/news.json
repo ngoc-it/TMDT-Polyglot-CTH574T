@@ -1,0 +1,15 @@
+[
+  {
+    "_id": 1,
+    "CreatedDate": {
+      "$date": "2026-12-13T06:46:09.867Z"
+    },
+    "UpdatedDate": {
+      "$date": "2026-12-13T06:46:09.867Z"
+    },
+    "NewsImage": "2e699aab-9884-4887-8741-a4623ca4f272.jpg",
+    "Title": "Ra mat he thong IBookStore phan tan da mo hinh MySQL + MongoDB",
+    "Summary": "Ung dung Polyglot Persistence ket hop MySQL Group Replication va MongoDB Replica Set.",
+    "Content": "He thong IBookStore luu tru don hang va thanh toan ACID tren MySQL 8.0 Group Replication, dong thoi luu danh gia, hinh anh va tin tuc tren MongoDB Replica Set."
+  }
+]

@@ -28,7 +28,7 @@ settings = _MySqlSettings()
 RESULTS_CSV = os.path.join(os.path.dirname(__file__), "failover_results.csv")
 
 
-def connect_mysql(host: str, timeout: int = 2):
+def connect_mysql(host: str, timeout: int = 5):
     return mysql.connector.connect(
         host=host,
         port=settings.MYSQL_PORT,
@@ -94,7 +94,7 @@ def resolve_writable_primary_ip(nodes):
 def write_marker_payment(host: str, prefix: str):
     txn_code = f"{prefix}_{uuid.uuid4().hex[:8].upper()}"
     order_code = f"ORD_{txn_code}"
-    conn = connect_mysql(host, timeout=3)
+    conn = connect_mysql(host, timeout=8)
     cur = conn.cursor()
     cur.execute(
         """
@@ -129,7 +129,7 @@ def write_marker_payment(host: str, prefix: str):
 def cleanup_marker_orders(host: str, txn_codes):
     if not txn_codes:
         return
-    conn = connect_mysql(host, timeout=3)
+    conn = connect_mysql(host, timeout=8)
     cur = conn.cursor()
     for txn in txn_codes:
         cur.execute("SELECT OrderId FROM Payments WHERE TransactionCode = %s;", (txn,))
@@ -144,7 +144,7 @@ def cleanup_marker_orders(host: str, txn_codes):
 
 
 def verify_marker_exists(host: str, txn_code: str) -> bool:
-    conn = connect_mysql(host, timeout=3)
+    conn = connect_mysql(host, timeout=8)
     cur = conn.cursor()
     cur.execute("SELECT 1 FROM Payments WHERE TransactionCode = %s;", (txn_code,))
     exists = cur.fetchone() is not None

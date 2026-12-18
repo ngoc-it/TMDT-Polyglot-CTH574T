@@ -1,0 +1,84 @@
+[
+  {
+    "_id": 1,
+    "CreatedDate": {
+      "$date": "2026-12-13T06:46:09.801Z"
+    },
+    "UpdatedDate": {
+      "$date": "2026-12-13T06:46:09.801Z"
+    },
+    "BookId": 1,
+    "UserId": 2,
+    "UserName": "Nguyen Van A",
+    "Rating": 5,
+    "Comment": "Sach trinh bay rat sau ve Replication, Paxos va CAP. Rat huu ich cho hoc phan CSDL nang cao.",
+    "Status": 1,
+    "Images": [
+      "/uploads/03761b4d-87e4-4a3e-abbc-898eff4ab228.jpg"
+    ],
+    "Replies": [
+      {
+        "Sender": "IBookStore Official",
+        "Comment": "Cam on ban da danh gia 5 sao cho cuon sach!",
+        "RepliedAt": {
+          "$date": "2026-12-13T06:46:09.681Z"
+        }
+      }
+    ]
+  },
+  {
+    "_id": 2,
+    "CreatedDate": {
+      "$date": "2026-12-13T07:48:29.877Z"
+    },
+    "UpdatedDate": {
+      "$date": "2026-12-13T07:48:29.877Z"
+    },
+    "BookId": 4,
+    "UserId": 2,
+    "UserName": "nguyenvana",
+    "Rating": 5,
+    "Comment": "Sách hay",
+    "Status": 1,
+    "Images": [],
+    "Replies": []
+  },
+  {
+    "_id": 8,
+    "CreatedDate": {
+      "$date": "2026-12-15T10:48:06.560Z"
+    },
+    "UpdatedDate": {
+      "$date": "2026-12-15T10:48:06.560Z"
+    },
+    "BookId": 7,
+    "UserId": 2,
+    "UserName": "nguyenvana",
+    "Rating": 5,
+    "Comment": "hay",
+    "Status": 1,
+    "Images": [
+      "/uploads/reviews/6b06da96b1164fda94772fef2526bf77.png"
+    ],
+    "Replies": []
+  },
+  {
+    "_id": 9,
+    "CreatedDate": {
+      "$date": "2026-12-15T15:03:23.925Z"
+    },
+    "UpdatedDate": {
+      "$date": "2026-12-15T15:03:23.925Z"
+    },
+    "BookId": 8,
+    "UserId": 3,
+    "UserName": "huytq8",
+    "Rating": 5,
+    "Comment": "Cuốn sách này rất hay, nó giúp tôi cảm thấy yêu thích AI",
+    "Status": 1,
+    "Images": [
+      "/uploads/reviews/e11eb6306a8a48c794f005a1ce234776.png"
+    ],
+    "Replies": []
+  }
+]

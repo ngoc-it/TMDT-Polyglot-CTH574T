@@ -1,0 +1,2 @@
+timestamp_utc,cluster_type,total_nodes,old_primary,new_primary,failover_duration_ms,zero_data_loss,post_failover_write_ok,notes
+2026-12-16T11:46:42.819720+00:00,MySQL_Group_Replication,3,10.179.137.150 (10.179.137.150),MSI (10.179.137.14),3766.31,True,True,Mode=AUTO; Pre=FO_PRE_D28E6259

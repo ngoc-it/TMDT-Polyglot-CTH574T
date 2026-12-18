@@ -62,11 +62,18 @@
                 <input class="form-check-input" type="checkbox" id="autoRefreshToggle" checked />
                 <label class="form-check-label" for="autoRefreshToggle">Tự động (5s)</label>
             </div>
+            <button type="button" class="btn btn-outline-warning btn-sm" id="btnRecoverMysql" title="Khởi động lại và ghép các máy MySQL khi cụm báo ERROR">
+                <i class="bx bx-reset me-1"></i> Khôi phục cụm MySQL
+            </button>
+            <button type="button" class="btn btn-outline-success btn-sm" id="btnRecoverMongo" title="Tự ghép 3 máy MongoDB nếu PC4/PC5 bật, hoặc chuyển tạm chế độ 1 máy PC1 nếu PC4 & PC5 đều tắt">
+                <i class="bx bx-layer me-1"></i> Khôi phục cụm MongoDB
+            </button>
             <button type="button" class="btn btn-primary btn-sm" id="btnRefreshNow">
                 <i class="bx bx-refresh me-1"></i> Làm mới
             </button>
         </div>
     </div>
+    <div id="recoverAlert" class="alert d-none mb-3" role="alert"></div>
 
     <!-- 4 KPI Summary Cards -->
     <div class="row mb-4">
@@ -92,7 +99,7 @@
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-start">
                         <div>
-                            <span class="fw-semibold d-block mb-1 text-muted">Cụm MySQL GR</span>
+                            <span class="fw-semibold d-block mb-1 text-muted">Cụm MySQL</span>
                             <h3 class="card-title mb-1" id="kpiMysqlOnline">- / 3</h3>
                             <span class="badge bg-label-info" id="kpiMysqlBadge">Đang kiểm tra...</span>
                         </div>
@@ -109,7 +116,7 @@
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-start">
                         <div>
-                            <span class="fw-semibold d-block mb-1 text-muted">Cụm MongoDB rs0</span>
+                            <span class="fw-semibold d-block mb-1 text-muted">Cụm MongoDB</span>
                             <h3 class="card-title mb-1" id="kpiMongoHealthy">- / 3</h3>
                             <span class="badge bg-label-success" id="kpiMongoBadge">Đang kiểm tra...</span>
                         </div>
@@ -126,9 +133,9 @@
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-start">
                         <div>
-                            <span class="fw-semibold d-block mb-1 text-muted">Dữ liệu Polyglot</span>
+                            <span class="fw-semibold d-block mb-1 text-muted">Dữ liệu hệ thống</span>
                             <h3 class="card-title mb-1" id="kpiPolyglotCount">-</h3>
-                            <small class="text-muted" id="kpiOutboxNote">Outbox chờ: -</small>
+                            <small class="text-muted" id="kpiOutboxNote">Chờ đồng bộ: -</small>
                         </div>
                         <span class="avatar-initial rounded bg-label-warning p-2">
                             <i class="bx bx-git-compare bx-sm"></i>
@@ -160,15 +167,15 @@
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <h6 class="mb-0 fw-bold">
                         <i class="bx bx-data text-info me-1"></i>
-                        Thành viên MySQL Group Replication
+                        Thành viên cụm MySQL
                     </h6>
-                    <span class="badge bg-label-info">Paxos Consensus</span>
+                    <span class="badge bg-label-info">Paxos</span>
                 </div>
                 <div class="table-responsive text-nowrap">
                     <table class="table table-hover mb-0">
                         <thead>
                             <tr>
-                                <th>Host</th>
+                                <th>Máy chủ</th>
                                 <th>Cổng</th>
                                 <th>Vai trò</th>
                                 <th>Trạng thái</th>
@@ -187,15 +194,15 @@
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <h6 class="mb-0 fw-bold">
                         <i class="bx bx-layer text-success me-1"></i>
-                        Thành viên MongoDB Replica Set (rs0)
+                        Thành viên cụm MongoDB
                     </h6>
-                    <span class="badge bg-label-success">Raft Consensus</span>
+                    <span class="badge bg-label-success">Raft</span>
                 </div>
                 <div class="table-responsive text-nowrap">
                     <table class="table table-hover mb-0">
                         <thead>
                             <tr>
-                                <th>ID</th>
+                                <th>STT</th>
                                 <th>Địa chỉ</th>
                                 <th>Vai trò</th>
                                 <th>Sức khỏe</th>
@@ -230,7 +237,7 @@
                     const statusBadge = n.online
                         ? '<span class="badge bg-label-success">ONLINE</span>'
                         : '<span class="badge bg-label-danger">OFFLINE</span>';
-                    const roleBadgeClass = n.role.includes('PRIMARY') ? 'bg-label-primary' : 'bg-label-info';
+                    const roleBadgeClass = n.role.includes('chính') ? 'bg-label-primary' : 'bg-label-info';
                     const roleHtml = n.online ? `<span class="badge ${roleBadgeClass}">${n.role}</span>` : '';
                     const latencyHtml = (n.online && n.latency_ms >= 0) ? `<span class="text-muted">${n.latency_ms} ms</span>` : '';
 
@@ -262,18 +269,20 @@
             function renderMysqlMembers(members) {
                 const body = document.getElementById('mysqlMembersBody');
                 if (!members || !members.length) {
-                    body.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">Chưa có thành viên MySQL GR.</td></tr>';
+                    body.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">Chưa có thành viên cụm MySQL.</td></tr>';
                     return;
                 }
                 body.innerHTML = members.map(m => {
                     const roleCls = m.role === 'PRIMARY' ? 'bg-label-primary' : 'bg-label-info';
-                    const stateCls = m.state === 'ONLINE' ? 'bg-label-success' : 'bg-label-danger';
+                    const roleText = m.role === 'PRIMARY' ? 'Chính' : (m.role === 'SECONDARY' ? 'Phụ' : '-');
+                    const stateCls = m.state === 'ONLINE' ? 'bg-label-success' : (m.state === 'RECOVERING' ? 'bg-label-warning' : 'bg-label-danger');
+                    const stateText = m.state === 'ONLINE' ? 'ONLINE' : (m.state === 'RECOVERING' ? 'Đang đồng bộ' : (m.state === 'ERROR' ? 'Lỗi' : m.state));
                     return `
                         <tr>
                             <td><strong>${m.host}</strong></td>
                             <td>${m.port}</td>
-                            <td><span class="badge ${roleCls}">${m.role || '-'}</span></td>
-                            <td><span class="badge ${stateCls}">${m.state}</span></td>
+                            <td><span class="badge ${roleCls}">${roleText}</span></td>
+                            <td><span class="badge ${stateCls}">${stateText}</span></td>
                         </tr>
                     `;
                 }).join('');
@@ -282,18 +291,19 @@
             function renderMongoMembers(members) {
                 const body = document.getElementById('mongoMembersBody');
                 if (!members || !members.length) {
-                    body.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">Chưa có thành viên MongoDB rs0.</td></tr>';
+                    body.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">Chưa có thành viên cụm MongoDB.</td></tr>';
                     return;
                 }
                 body.innerHTML = members.map(m => {
                     const roleCls = m.state === 'PRIMARY' ? 'bg-label-primary' : (m.healthy ? 'bg-label-info' : 'bg-label-secondary');
+                    const roleText = m.state === 'PRIMARY' ? 'Chính' : (m.state === 'SECONDARY' ? 'Phụ' : 'Mất kết nối');
                     const healthCls = m.healthy ? 'bg-label-success' : 'bg-label-danger';
                     return `
                         <tr>
                             <td>#${m.id}</td>
                             <td><strong>${m.host}</strong></td>
-                            <td><span class="badge ${roleCls}">${m.state}</span></td>
-                            <td><span class="badge ${healthCls}">${m.healthy ? 'HEALTHY (1.0)' : 'DOWN (0.0)'}</span></td>
+                            <td><span class="badge ${roleCls}">${roleText}</span></td>
+                            <td><span class="badge ${healthCls}">${m.healthy ? 'Tốt' : 'Ngắt'}</span></td>
                         </tr>
                     `;
                 }).join('');
@@ -317,16 +327,16 @@
 
                     document.getElementById('kpiMysqlOnline').textContent = `${s.mysql_online} / ${s.mysql_total}`;
                     const myb = document.getElementById('kpiMysqlBadge');
-                    myb.textContent = s.mysql_online >= 2 ? 'Quorum sẵn sàng' : (s.mysql_online === 1 ? 'Chế độ 1 máy' : 'Mất kết nối');
+                    myb.textContent = s.mysql_online >= 2 ? 'Hoạt động ổn định' : (s.mysql_online === 1 ? 'Chế độ 1 máy' : 'Mất kết nối');
                     myb.className = 'badge ' + (s.mysql_online >= 2 ? 'bg-label-success' : 'bg-label-warning');
 
                     document.getElementById('kpiMongoHealthy').textContent = `${s.mongo_healthy} / ${s.mongo_total}`;
                     const mgb = document.getElementById('kpiMongoBadge');
-                    mgb.textContent = s.mongo_healthy >= 2 ? 'Quorum sẵn sàng' : (s.mongo_healthy === 1 ? 'Chế độ 1 máy' : 'Mất kết nối');
+                    mgb.textContent = s.mongo_healthy >= 2 ? 'Hoạt động ổn định' : (s.mongo_healthy === 1 ? 'Chế độ 1 máy' : 'Mất kết nối');
                     mgb.className = 'badge ' + (s.mongo_healthy >= 2 ? 'bg-label-success' : 'bg-label-warning');
 
                     document.getElementById('kpiPolyglotCount').textContent = `${s.total_books} sách | ${s.total_reviews} đánh giá`;
-                    document.getElementById('kpiOutboxNote').textContent = `Đơn: ${s.total_orders} | Outbox chờ: ${s.pending_outbox}`;
+                    document.getElementById('kpiOutboxNote').textContent = `Đơn: ${s.total_orders} | Chờ đồng bộ: ${s.pending_outbox}`;
 
                     renderNodes(data.nodes);
                     renderMysqlMembers(data.mysql_members);
@@ -339,6 +349,51 @@
             }
 
             document.getElementById('btnRefreshNow').addEventListener('click', loadClusterStatus);
+
+            document.getElementById('btnRecoverMysql').addEventListener('click', async function () {
+                const btn = this;
+                const alertBox = document.getElementById('recoverAlert');
+                btn.disabled = true;
+                btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Đang khôi phục...';
+                alertBox.className = 'alert alert-info mb-3';
+                alertBox.textContent = 'Đang khởi động lại cụm MySQL và kết nối PC1, PC2, PC3...';
+                try {
+                    const res = await fetch('/api/admin/cluster-recover-mysql', { method: 'POST' });
+                    const data = await res.json();
+                    alertBox.className = 'alert ' + (data.success ? 'alert-success' : 'alert-danger') + ' mb-3';
+                    const details = (data.steps && data.steps.length) ? ' (' + data.steps.join(' | ') + ')' : '';
+                    alertBox.textContent = (data.message || 'Hoàn tất') + details;
+                    await loadClusterStatus();
+                } catch (err) {
+                    alertBox.className = 'alert alert-danger mb-3';
+                    alertBox.textContent = 'Không thể gọi API khôi phục cụm MySQL: ' + err.message;
+                } finally {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="bx bx-reset me-1"></i> Khôi phục cụm MySQL';
+                }
+            });
+
+            document.getElementById('btnRecoverMongo').addEventListener('click', async function () {
+                const btn = this;
+                const alertBox = document.getElementById('recoverAlert');
+                btn.disabled = true;
+                btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Đang xử lý...';
+                alertBox.className = 'alert alert-info mb-3';
+                alertBox.textContent = 'Đang kiểm tra PC4, PC5 và cấu hình lại cụm MongoDB rs0...';
+                try {
+                    const res = await fetch('/api/admin/cluster-recover-mongo', { method: 'POST' });
+                    const data = await res.json();
+                    alertBox.className = 'alert ' + (data.success ? 'alert-success' : 'alert-danger') + ' mb-3';
+                    alertBox.textContent = data.message || 'Hoàn tất khôi phục MongoDB.';
+                    await loadClusterStatus();
+                } catch (err) {
+                    alertBox.className = 'alert alert-danger mb-3';
+                    alertBox.textContent = 'Không thể gọi API khôi phục cụm MongoDB: ' + err.message;
+                } finally {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="bx bx-layer me-1"></i> Khôi phục cụm MongoDB';
+                }
+            });
 
             const toggle = document.getElementById('autoRefreshToggle');
             function setupTimer() {

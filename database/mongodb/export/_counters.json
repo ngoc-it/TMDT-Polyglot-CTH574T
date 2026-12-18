@@ -1,0 +1,14 @@
+[
+  {
+    "_id": "book_reviews",
+    "seq": 10
+  },
+  {
+    "_id": "news",
+    "seq": 2
+  },
+  {
+    "_id": "contacts",
+    "seq": 1
+  }
+]

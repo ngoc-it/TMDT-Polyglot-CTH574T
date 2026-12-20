@@ -1,6 +1,9 @@
 using System.Diagnostics;
 using System.Net.Sockets;
+using System.Text.Json;
+using BookStore.Constant;
 using BookStore.Models.Code;
+using BookStore.Models.Data;
 using BookStore.Models.Service;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -241,6 +244,8 @@ namespace BookStore.Controllers
                         SELECT MEMBER_HOST, MEMBER_PORT, MEMBER_STATE, MEMBER_ROLE, MEMBER_VERSION
                         FROM performance_schema.replication_group_members
                         ORDER BY MEMBER_ROLE ASC, MEMBER_HOST ASC;";
+                    var candidateMembers = new List<object>();
+                    var candidateOnline = 0;
                     await using var reader = await cmd.ExecuteReaderAsync();
                     while (await reader.ReadAsync())
                     {
@@ -249,8 +254,8 @@ namespace BookStore.Controllers
                             ? "10.179.137.14"
                             : rawHost;
                         var state = reader.IsDBNull(2) ? "OFFLINE" : reader.GetString(2);
-                        if (state == "ONLINE") mysqlOnlineCount++;
-                        mysqlMembers.Add(new
+                        if (state == "ONLINE") candidateOnline++;
+                        candidateMembers.Add(new
                         {
                             host = displayHost,
                             port = reader.IsDBNull(1) ? 3306 : reader.GetInt32(1),
@@ -259,7 +264,16 @@ namespace BookStore.Controllers
                             version = reader.IsDBNull(4) ? "" : reader.GetString(4)
                         });
                     }
-                    break;
+                    if (candidateOnline > 0)
+                    {
+                        mysqlMembers = candidateMembers;
+                        mysqlOnlineCount = candidateOnline;
+                        break;
+                    }
+                    if (mysqlMembers.Count == 0)
+                    {
+                        mysqlMembers = candidateMembers;
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -638,6 +652,300 @@ namespace BookStore.Controllers
                     message = $"Lỗi khôi phục cụm MongoDB: {ex.Message}"
                 });
             }
+        }
+
+        public class BulkSeedRequest
+        {
+            public int Count { get; set; } = 100;
+            public string Target { get; set; } = "both"; // both | mysql | mongo
+        }
+
+        [HttpPost("admin/bulk-seed")]
+        public async Task<IActionResult> BulkSeedData([FromBody] BulkSeedRequest? req)
+        {
+            var count = Math.Clamp(req?.Count ?? 100, 1, 500);
+            var target = (req?.Target ?? "both").ToLowerInvariant();
+            var doMysql = target is "both" or "mysql";
+            var doMongo = target is "both" or "mongo";
+
+            var customerNames = new[]
+            {
+                "Nguyễn Văn An", "Trần Thị Bình", "Lê Hoàng Minh", "Phạm Minh Châu",
+                "Huỳnh Quốc Bảo", "Võ Thị Ngọc Hân", "Đặng Gia Huy", "Bùi Thảo Vy",
+                "Đỗ Thanh Tùng", "Ngô Phương Linh"
+            };
+            var addresses = new[]
+            {
+                "Ninh Kiều, Cần Thơ", "Cái Răng, Cần Thơ", "Bình Thủy, Cần Thơ",
+                "Quận 1, TP.HCM", "Thủ Đức, TP.HCM", "Long Xuyên, An Giang"
+            };
+            var reviewTemplates = new[]
+            {
+                "Sách in đẹp, giấy thơm, giao hàng rất nhanh!",
+                "Nội dung cuốn hút, rất đáng đọc và sưu tầm.",
+                "Đóng gói cẩn thận, không bị móp góc, 5 sao.",
+                "Giá hợp lý, kiến thức trình bày rõ ràng dễ hiểu.",
+                "Mua lần hai ở IBookStore vẫn rất hài lòng."
+            };
+
+            var books = await _db.Books.AsNoTracking().Where(b => b.IsActive).Take(50).ToListAsync();
+            if (!books.Any())
+            {
+                return BadRequest(new { success = false, message = "Chưa có dữ liệu sách trong MySQL để sinh dữ liệu thử." });
+            }
+
+            var firstUserId = await _db.Users.AsNoTracking().Select(u => u.Id).FirstOrDefaultAsync();
+            if (firstUserId <= 0) firstUserId = 1;
+            var firstDeliveryId = await _db.Deliveries.AsNoTracking().Select(d => d.Id).FirstOrDefaultAsync();
+            if (firstDeliveryId <= 0) firstDeliveryId = 1;
+
+            var rnd = Random.Shared;
+            var batchTag = Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
+            var now = DateTime.Now;
+
+            int mysqlInserted = 0;
+            long mysqlMs = 0;
+            string? mysqlError = null;
+
+            if (doMysql)
+            {
+                var sw = Stopwatch.StartNew();
+                try
+                {
+                    var strategy = _db.Database.CreateExecutionStrategy();
+                    await strategy.ExecuteAsync(async () =>
+                    {
+                        await using var tx = await _db.Database.BeginTransactionAsync();
+                        var newOrders = new List<(Order order, Book book, string txnCode)>(count);
+
+                        for (int i = 1; i <= count; i++)
+                        {
+                            var book = books[rnd.Next(books.Count)];
+                            var unitPrice = (book.PriceDiscount != null && book.PriceDiscount > 0) ? (int)book.PriceDiscount : book.Price;
+                            var custName = customerNames[rnd.Next(customerNames.Length)];
+                            var addr = addresses[rnd.Next(addresses.Length)];
+                            var txnCode = $"TXN_BULK_{batchTag}_{i:D3}";
+
+                            var order = new Order
+                            {
+                                UserId = firstUserId,
+                                OrderCode = $"BULK_{batchTag}_{i:D3}",
+                                PaymentType = Enumerations.PaymentType.Cod,
+                                DeliveryId = firstDeliveryId,
+                                CustomerName = custName,
+                                CustomerAddress = addr,
+                                PhoneNumber = $"09{rnd.Next(10000000, 99999999)}",
+                                OrderNote = "Đơn nạp thử nghiệm phân tán",
+                                Discount = 0,
+                                ShipCost = 15000,
+                                TotalMoney = unitPrice + 15000,
+                                Status = Enumerations.OrderStatus.Waiting,
+                                CancelReason = string.Empty,
+                                CreatedDate = now,
+                                UpdatedDate = now
+                            };
+                            _db.Orders.Add(order);
+                            newOrders.Add((order, book, txnCode));
+                        }
+
+                        await _db.SaveChangesAsync();
+
+                        foreach (var (order, book, txnCode) in newOrders)
+                        {
+                            var unitPrice = (book.PriceDiscount != null && book.PriceDiscount > 0) ? (int)book.PriceDiscount : book.Price;
+                            _db.OrderDetails.Add(new OrderDetail
+                            {
+                                UserId = firstUserId,
+                                OrderId = order.Id,
+                                BookId = book.Id,
+                                Quantity = 1,
+                                BookImage = book.BookImage,
+                                BookName = book.BookName,
+                                PriceBuy = unitPrice,
+                                CreatedDate = now,
+                                UpdatedDate = now
+                            });
+
+                            _db.Payments.Add(new Payment
+                            {
+                                OrderId = order.Id,
+                                Amount = order.TotalMoney,
+                                PaymentMethod = "COD",
+                                PaymentStatus = "SUCCESS",
+                                TransactionCode = txnCode,
+                                CreatedDate = now,
+                                UpdatedDate = now
+                            });
+
+                            _db.OutboxEvents.Add(new OutboxEvent
+                            {
+                                EventId = Guid.NewGuid().ToString(),
+                                AggregateType = "ORDER",
+                                AggregateId = order.Id.ToString(),
+                                EventType = "ORDER_COMPLETED",
+                                Payload = JsonSerializer.Serialize(new
+                                {
+                                    order_id = order.Id,
+                                    transaction_code = txnCode,
+                                    total_amount = order.TotalMoney,
+                                    items = new[] { new { book_id = book.Id, book_name = book.BookName, quantity = 1 } }
+                                }),
+                                Status = "PENDING",
+                                RetryCount = 0,
+                                CreatedAt = DateTime.UtcNow
+                            });
+                        }
+
+                        await _db.SaveChangesAsync();
+                        await tx.CommitAsync();
+                    });
+
+                    mysqlInserted = count;
+                }
+                catch (Exception ex)
+                {
+                    mysqlError = ex.Message.Split('\n')[0];
+                    _logger.LogWarning(ex, "BulkSeed MySQL failed");
+                }
+                sw.Stop();
+                mysqlMs = sw.ElapsedMilliseconds;
+            }
+
+            int mongoInserted = 0;
+            long mongoMs = 0;
+            string? mongoError = null;
+
+            if (doMongo)
+            {
+                var sw = Stopwatch.StartNew();
+                try
+                {
+                    var latest = await _mongo.BookReviews
+                        .Find(_ => true)
+                        .SortByDescending(r => r.Id)
+                        .Limit(1)
+                        .FirstOrDefaultAsync();
+                    int nextId = (latest?.Id ?? 0) + 1;
+
+                    var reviews = new List<BookReview>(count);
+                    for (int i = 0; i < count; i++)
+                    {
+                        var book = books[rnd.Next(books.Count)];
+                        reviews.Add(new BookReview
+                        {
+                            Id = nextId + i,
+                            BookId = book.Id,
+                            UserId = firstUserId,
+                            UserName = customerNames[rnd.Next(customerNames.Length)],
+                            Rating = rnd.Next(4, 6),
+                            Comment = $"{reviewTemplates[rnd.Next(reviewTemplates.Length)]} [BULK_{batchTag}]",
+                            Status = Enumerations.ApproveStatus.Approve,
+                            CreatedDate = now,
+                            UpdatedDate = now
+                        });
+                    }
+
+                    await _mongo.BookReviews.InsertManyAsync(reviews);
+                    mongoInserted = count;
+                }
+                catch (Exception ex)
+                {
+                    mongoError = ex.Message.Split('\n')[0];
+                    _logger.LogWarning(ex, "BulkSeed MongoDB failed");
+                }
+                sw.Stop();
+                mongoMs = sw.ElapsedMilliseconds;
+            }
+
+            var parts = new List<string>();
+            if (doMysql)
+            {
+                parts.Add(mysqlError == null
+                    ? $"MySQL: +{mysqlInserted} đơn hàng & Outbox ({mysqlMs} ms)"
+                    : $"MySQL lỗi: {mysqlError}");
+            }
+            if (doMongo)
+            {
+                parts.Add(mongoError == null
+                    ? $"MongoDB: +{mongoInserted} đánh giá ({mongoMs} ms)"
+                    : $"MongoDB lỗi: {mongoError}");
+            }
+
+            var ok = (mysqlInserted > 0 || !doMysql) && (mongoInserted > 0 || !doMongo);
+            return Ok(new
+            {
+                success = ok,
+                mysql_inserted = mysqlInserted,
+                mysql_ms = mysqlMs,
+                mongo_inserted = mongoInserted,
+                mongo_ms = mongoMs,
+                message = "Đã nạp dữ liệu thử — " + string.Join(" | ", parts)
+            });
+        }
+
+        [HttpPost("admin/bulk-cleanup")]
+        public async Task<IActionResult> BulkCleanupData()
+        {
+            int mysqlDeleted = 0;
+            long mongoDeleted = 0;
+            var notes = new List<string>();
+
+            try
+            {
+                var bulkOrderIds = await _db.Orders
+                    .Where(o => o.OrderCode.StartsWith("BULK_"))
+                    .Select(o => o.Id)
+                    .ToListAsync();
+
+                if (bulkOrderIds.Count > 0)
+                {
+                    var idStrings = bulkOrderIds.Select(id => id.ToString()).ToList();
+                    var strategy = _db.Database.CreateExecutionStrategy();
+                    await strategy.ExecuteAsync(async () =>
+                    {
+                        await using var tx = await _db.Database.BeginTransactionAsync();
+                        var outboxes = await _db.OutboxEvents.Where(e => idStrings.Contains(e.AggregateId)).ToListAsync();
+                        var payments = await _db.Payments.Where(p => bulkOrderIds.Contains(p.OrderId)).ToListAsync();
+                        var details = await _db.OrderDetails.Where(d => bulkOrderIds.Contains(d.OrderId)).ToListAsync();
+                        var orders = await _db.Orders.Where(o => bulkOrderIds.Contains(o.Id)).ToListAsync();
+
+                        _db.OutboxEvents.RemoveRange(outboxes);
+                        _db.Payments.RemoveRange(payments);
+                        _db.OrderDetails.RemoveRange(details);
+                        await _db.SaveChangesAsync();
+
+                        _db.Orders.RemoveRange(orders);
+                        await _db.SaveChangesAsync();
+                        await tx.CommitAsync();
+                    });
+                    mysqlDeleted = bulkOrderIds.Count;
+                }
+                notes.Add($"MySQL: đã xóa {mysqlDeleted} đơn thử");
+            }
+            catch (Exception ex)
+            {
+                notes.Add($"MySQL lỗi: {ex.Message.Split('\n')[0]}");
+            }
+
+            try
+            {
+                var filter = Builders<BookReview>.Filter.Regex(r => r.Comment, new BsonRegularExpression(@"\[BULK_"));
+                var delRes = await _mongo.BookReviews.DeleteManyAsync(filter);
+                mongoDeleted = delRes.DeletedCount;
+                notes.Add($"MongoDB: đã xóa {mongoDeleted} đánh giá thử");
+            }
+            catch (Exception ex)
+            {
+                notes.Add($"MongoDB lỗi: {ex.Message.Split('\n')[0]}");
+            }
+
+            return Ok(new
+            {
+                success = true,
+                mysql_deleted = mysqlDeleted,
+                mongo_deleted = mongoDeleted,
+                message = "Đã dọn dữ liệu thử — " + string.Join(" | ", notes)
+            });
         }
     }
 }

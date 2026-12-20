@@ -146,6 +146,36 @@
         </div>
     </div>
 
+    <!-- Quick Bulk Data Seed Bar -->
+    <div class="card mb-4">
+        <div class="card-body py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div class="d-flex align-items-center flex-wrap gap-2">
+                <span class="fw-semibold text-dark me-1">
+                    <i class="bx bx-bolt-circle text-primary me-1"></i>Nạp nhanh dữ liệu thử:
+                </span>
+                <select id="bulkCount" class="form-select form-select-sm" style="width: auto;">
+                    <option value="50">50 bản ghi</option>
+                    <option value="100" selected>100 bản ghi</option>
+                    <option value="200">200 bản ghi</option>
+                    <option value="500">500 bản ghi</option>
+                </select>
+                <select id="bulkTarget" class="form-select form-select-sm" style="width: auto;">
+                    <option value="both" selected>Cả MySQL &amp; MongoDB</option>
+                    <option value="mysql">Chỉ MySQL (Đơn hàng + Outbox)</option>
+                    <option value="mongo">Chỉ MongoDB (Đánh giá sách)</option>
+                </select>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <button type="button" class="btn btn-primary btn-sm" id="btnBulkSeed">
+                    <i class="bx bx-plus-circle me-1"></i> Nạp dữ liệu
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" id="btnBulkCleanup" title="Chỉ xóa các bản ghi gắn nhãn BULK_, giữ nguyên dữ liệu thật">
+                    <i class="bx bx-trash me-1"></i> Xóa dữ liệu thử
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- 5-Node Grid -->
     <div class="card mb-4">
         <div class="card-header">
@@ -169,7 +199,6 @@
                         <i class="bx bx-data text-info me-1"></i>
                         Thành viên cụm MySQL
                     </h6>
-                    <span class="badge bg-label-info">Paxos</span>
                 </div>
                 <div class="table-responsive text-nowrap">
                     <table class="table table-hover mb-0">
@@ -196,7 +225,6 @@
                         <i class="bx bx-layer text-success me-1"></i>
                         Thành viên cụm MongoDB
                     </h6>
-                    <span class="badge bg-label-success">Raft</span>
                 </div>
                 <div class="table-responsive text-nowrap">
                     <table class="table table-hover mb-0">
@@ -263,33 +291,46 @@
                 }).join('');
             }
 
-            function getNodeLabel(host) {
-                const ip = (host || '').split(':')[0];
-                const map = {
-                    '10.179.137.150': 'Node 1',
-                    '10.179.137.14': 'Node 2',
-                    '10.179.137.70': 'Node 3',
-                    '10.179.137.99': 'Node 4',
-                    '10.179.137.231': 'Node 5'
-                };
-                return map[ip] || 'Node';
-            }
+            const MYSQL_NODES = [
+                { label: 'Node 1', ip: '10.179.137.150', port: 3306 },
+                { label: 'Node 2', ip: '10.179.137.14',  port: 3306 },
+                { label: 'Node 3', ip: '10.179.137.70',  port: 3306 }
+            ];
+
+            const MONGO_NODES = [
+                { label: 'Node 1', ip: '10.179.137.150', host: '10.179.137.150:27017' },
+                { label: 'Node 4', ip: '10.179.137.99',  host: '10.179.137.99:27017' },
+                { label: 'Node 5', ip: '10.179.137.231', host: '10.179.137.231:27017' }
+            ];
 
             function renderMysqlMembers(members) {
                 const body = document.getElementById('mysqlMembersBody');
-                if (!members || !members.length) {
-                    body.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">Chưa có thành viên cụm MySQL.</td></tr>';
-                    return;
-                }
-                body.innerHTML = members.map(m => {
-                    const roleCls = m.role === 'PRIMARY' ? 'bg-label-primary' : 'bg-label-info';
+                const byIp = {};
+                (members || []).forEach(m => {
+                    const ip = (m.host || '').split(':')[0];
+                    byIp[ip] = m;
+                });
+
+                body.innerHTML = MYSQL_NODES.map(spec => {
+                    const m = byIp[spec.ip];
+                    if (!m) {
+                        return `
+                            <tr>
+                                <td><span class="badge bg-label-secondary">${spec.label}</span></td>
+                                <td><strong>${spec.ip}</strong></td>
+                                <td><span class="badge bg-label-secondary">Ngắt kết nối</span></td>
+                                <td><span class="badge bg-label-danger">OFFLINE</span></td>
+                            </tr>
+                        `;
+                    }
+                    const roleCls = m.role === 'PRIMARY' ? 'bg-label-primary' : (m.role === 'SECONDARY' ? 'bg-label-info' : 'bg-label-secondary');
                     const roleText = m.role === 'PRIMARY' ? 'PRIMARY' : (m.role === 'SECONDARY' ? 'Phụ' : '-');
                     const stateCls = m.state === 'ONLINE' ? 'bg-label-success' : (m.state === 'RECOVERING' ? 'bg-label-warning' : 'bg-label-danger');
                     const stateText = m.state === 'ONLINE' ? 'ONLINE' : (m.state === 'RECOVERING' ? 'Đang đồng bộ' : (m.state === 'ERROR' ? 'Lỗi' : m.state));
                     return `
                         <tr>
-                            <td><span class="badge bg-label-secondary">${getNodeLabel(m.host)}</span></td>
-                            <td><strong>${m.host}</strong></td>
+                            <td><span class="badge bg-label-secondary">${spec.label}</span></td>
+                            <td><strong>${spec.ip}</strong></td>
                             <td><span class="badge ${roleCls}">${roleText}</span></td>
                             <td><span class="badge ${stateCls}">${stateText}</span></td>
                         </tr>
@@ -299,17 +340,30 @@
 
             function renderMongoMembers(members) {
                 const body = document.getElementById('mongoMembersBody');
-                if (!members || !members.length) {
-                    body.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">Chưa có thành viên cụm MongoDB.</td></tr>';
-                    return;
-                }
-                body.innerHTML = members.map(m => {
+                const byIp = {};
+                (members || []).forEach(m => {
+                    const ip = (m.host || '').split(':')[0];
+                    byIp[ip] = m;
+                });
+
+                body.innerHTML = MONGO_NODES.map(spec => {
+                    const m = byIp[spec.ip];
+                    if (!m) {
+                        return `
+                            <tr>
+                                <td><span class="badge bg-label-secondary">${spec.label}</span></td>
+                                <td><strong>${spec.host}</strong></td>
+                                <td><span class="badge bg-label-secondary">Ngắt kết nối</span></td>
+                                <td><span class="badge bg-label-danger">Ngắt</span></td>
+                            </tr>
+                        `;
+                    }
                     const roleCls = m.state === 'PRIMARY' ? 'bg-label-primary' : (m.healthy ? 'bg-label-info' : 'bg-label-secondary');
                     const roleText = m.state === 'PRIMARY' ? 'PRIMARY' : (m.state === 'SECONDARY' ? 'Phụ' : 'Ngắt kết nối');
                     const healthCls = m.healthy ? 'bg-label-success' : 'bg-label-danger';
                     return `
                         <tr>
-                            <td><span class="badge bg-label-secondary">${getNodeLabel(m.host)}</span></td>
+                            <td><span class="badge bg-label-secondary">${spec.label}</span></td>
                             <td><strong>${m.host}</strong></td>
                             <td><span class="badge ${roleCls}">${roleText}</span></td>
                             <td><span class="badge ${healthCls}">${m.healthy ? 'Tốt' : 'Ngắt'}</span></td>
@@ -401,6 +455,54 @@
                 } finally {
                     btn.disabled = false;
                     btn.innerHTML = '<i class="bx bx-layer me-1"></i> Khôi phục cụm MongoDB';
+                }
+            });
+
+            document.getElementById('btnBulkSeed').addEventListener('click', async function () {
+                const btn = this;
+                const alertBox = document.getElementById('recoverAlert');
+                const count = parseInt(document.getElementById('bulkCount').value, 10) || 100;
+                const target = document.getElementById('bulkTarget').value || 'both';
+                btn.disabled = true;
+                btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Đang nạp...';
+                alertBox.className = 'alert alert-info mb-3';
+                alertBox.textContent = `Đang nạp ${count} bản ghi thử nghiệm vào hệ thống phân tán...`;
+                try {
+                    const res = await fetch('/api/admin/bulk-seed', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ count, target })
+                    });
+                    const data = await res.json();
+                    alertBox.className = 'alert ' + (data.success ? 'alert-success' : 'alert-warning') + ' mb-3';
+                    alertBox.textContent = data.message || 'Hoàn tất nạp dữ liệu.';
+                    await loadClusterStatus();
+                } catch (err) {
+                    alertBox.className = 'alert alert-danger mb-3';
+                    alertBox.textContent = 'Lỗi khi nạp dữ liệu thử: ' + err.message;
+                } finally {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="bx bx-plus-circle me-1"></i> Nạp dữ liệu';
+                }
+            });
+
+            document.getElementById('btnBulkCleanup').addEventListener('click', async function () {
+                const btn = this;
+                const alertBox = document.getElementById('recoverAlert');
+                btn.disabled = true;
+                btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Đang xóa...';
+                try {
+                    const res = await fetch('/api/admin/bulk-cleanup', { method: 'POST' });
+                    const data = await res.json();
+                    alertBox.className = 'alert ' + (data.success ? 'alert-success' : 'alert-danger') + ' mb-3';
+                    alertBox.textContent = data.message || 'Đã dọn dữ liệu thử.';
+                    await loadClusterStatus();
+                } catch (err) {
+                    alertBox.className = 'alert alert-danger mb-3';
+                    alertBox.textContent = 'Lỗi khi xóa dữ liệu thử: ' + err.message;
+                } finally {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="bx bx-trash me-1"></i> Xóa dữ liệu thử';
                 }
             });
 
